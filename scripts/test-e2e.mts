@@ -1,227 +1,266 @@
-import { spawn, type ChildProcess } from "node:child_process";
-import { once } from "node:events";
 import {
-  cp,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
-import { createServer } from "node:net";
-import { basename, join } from "node:path";
-import { setTimeout } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
-import { parseEnv } from "node:util";
+  NodeRuntime,
+  NodeServices,
+  NodeSocketServer,
+} from "@effect/platform-node";
 import { ConvexHttpClient } from "convex/browser";
+import convexPackage from "convex/package.json" with { type: "json" };
 import { makeFunctionReference } from "convex/server";
+import {
+  Cause,
+  Config,
+  ConfigProvider,
+  Effect,
+  FileSystem,
+  Option,
+  Path,
+  Schedule,
+  Schema,
+} from "effect";
+import { NetAddress } from "effect/net";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-const root = fileURLToPath(new URL("../", import.meta.url));
-const scratch = join(root, ".e2e");
-const convexCli = join(root, "node_modules/convex/bin/main.js");
-const playwrightCli = fileURLToPath(
-  import.meta.resolve("@playwright/test/cli"),
-);
-const cancel = new AbortController();
-const convexEnv = { ...process.env };
-for (const name of Object.keys(convexEnv)) {
-  if (/^(CONVEX_|NEXT_PUBLIC_CONVEX_)/.test(name)) delete convexEnv[name];
-}
-convexEnv.NEXT_TELEMETRY_DISABLED = "1";
+class TestRunnerError extends Schema.TaggedError<TestRunnerError>()(
+  "TestRunnerError",
+  { message: Schema.String },
+) {}
 
-function start(
+const nodeCommand = (
   script: string,
   args: readonly string[],
-  cwd: string,
-  env: NodeJS.ProcessEnv,
-) {
-  return spawn(process.execPath, [script, ...args], {
-    cwd,
-    env,
-    stdio: ["ignore", "inherit", "inherit"],
+  options: Pick<ChildProcess.CommandOptions, "cwd" | "env" | "forceKillAfter">,
+) =>
+  ChildProcess.make(process.execPath, [script, ...args], {
+    stdin: "ignore",
+    stdout: "inherit",
+    stderr: "inherit",
+    killSignal: "SIGINT",
+    ...options,
   });
-}
 
-async function run(
-  script: string,
-  args: readonly string[],
-  cwd: string,
-  env: NodeJS.ProcessEnv,
-) {
-  cancel.signal.throwIfAborted();
-  const child = start(script, args, cwd, env);
-  const stop = () => child.kill("SIGINT");
-  cancel.signal.addEventListener("abort", stop, { once: true });
-  try {
-    await once(child, "exit");
-    if (child.exitCode !== 0) {
-      throw new Error(
-        `${args[0]} exited with ${child.exitCode ?? child.signalCode}`,
-      );
-    }
-  } finally {
-    cancel.signal.removeEventListener("abort", stop);
-  }
-}
-
-async function waitFor<T>(
+const run = Effect.fnUntraced(function* (
   label: string,
-  convex: ChildProcess,
-  probe: () => Promise<T | undefined>,
+  command: ChildProcess.Command,
 ) {
-  const deadline = Date.now() + 90_000;
-  while (Date.now() < deadline) {
-    cancel.signal.throwIfAborted();
-    if (convex.exitCode !== null || convex.signalCode !== null) {
-      throw new Error(`Local Convex exited while waiting for ${label}.`);
-    }
-    const ready = await probe();
-    if (ready !== undefined) return ready;
-    await setTimeout(250, undefined, { signal: cancel.signal });
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const code = yield* spawner.exitCode(command);
+  if (code !== 0) {
+    return yield* new TestRunnerError({
+      message: `${label} exited with ${code}.`,
+    });
   }
-  throw new Error(`Timed out waiting for ${label}.`);
-}
+});
 
-async function allocateAppPort() {
-  const server = createServer().listen(0, "127.0.0.1");
-  await once(server, "listening");
-  const address = server.address();
-  await new Promise<void>((resolve, reject) =>
-    server.close((error) => (error ? reject(error) : resolve())),
+const waitFor = <A, E, R>(
+  label: string,
+  convex: ChildProcessSpawner.ChildProcessHandle,
+  probe: Effect.Effect<A | undefined, E, R>,
+) =>
+  Effect.raceFirst(
+    probe.pipe(
+      Effect.flatMap(Effect.fromNullishOr),
+      Effect.retry({
+        schedule: Schedule.spaced("250 millis"),
+        while: Cause.isNoSuchElementError,
+      }),
+      Effect.timeoutOrElse({
+        duration: "90 seconds",
+        orElse: () =>
+          new TestRunnerError({ message: `Timed out waiting for ${label}.` }),
+      }),
+    ),
+    convex.exitCode.pipe(
+      Effect.flatMap(
+        (code) =>
+          new TestRunnerError({
+            message: `Local Convex exited with ${code} while waiting for ${label}.`,
+          }),
+      ),
+    ),
   );
-  if (!address || typeof address === "string") {
-    throw new Error("Could not allocate a TCP port for Next.js.");
-  }
-  return address.port;
-}
 
-async function prepareProject(project: string) {
-  for (const path of [
+const allocateAppPort = NodeSocketServer.make({
+  host: "127.0.0.1",
+  port: 0,
+}).pipe(
+  Effect.map(({ address }) => address),
+  Effect.filterOrFail(
+    NetAddress.isInetAddress,
+    () =>
+      new TestRunnerError({
+        message: "Could not allocate a TCP port for Next.js.",
+      }),
+  ),
+  Effect.map(({ port }) => port),
+  Effect.scoped,
+);
+
+const prepareProject = Effect.fnUntraced(function* (
+  root: string,
+  project: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  for (const entry of [
     "convex",
     "src",
     "next.config.ts",
     "package.json",
     "tsconfig.json",
   ]) {
-    await cp(join(root, path), join(project, path), { recursive: true });
+    yield* fs.copy(path.join(root, entry), path.join(project, entry));
   }
-  await symlink(
-    join(root, "node_modules"),
-    join(project, "node_modules"),
-    "dir",
+  yield* fs.symlink(
+    path.join(root, "node_modules"),
+    path.join(project, "node_modules"),
   );
-  await cp(
-    join(root, "tests/e2e/fixtures/resend"),
-    join(project, "convex/resend"),
-    { recursive: true },
+  yield* fs.copy(
+    path.join(root, "tests/e2e/fixtures/resend"),
+    path.join(project, "convex/resend"),
   );
-  const configPath = join(project, "convex/convex.config.ts");
-  const config = await readFile(configPath, "utf8");
+  const configPath = path.join(project, "convex/convex.config.ts");
+  const config = yield* fs.readFileString(configPath);
   const withTestSender = config.replace(
     '"@convex-dev/resend/convex.config.js"',
     '"./resend/convex.config"',
   );
   if (config === withTestSender) {
-    throw new Error("Could not replace Resend in the isolated Convex project.");
+    return yield* new TestRunnerError({
+      message: "Could not replace Resend in the isolated Convex project.",
+    });
   }
-  await writeFile(configPath, withTestSender);
-}
+  yield* fs.writeFileString(configPath, withTestSender);
+});
 
-async function getLocalUrls(envFile: string, deployment: string) {
-  const contents = await readFile(envFile, "utf8").catch((error: unknown) => {
-    if (!(
-      error instanceof Error &&
-      "code" in error &&
-      error.code === "ENOENT"
-    )) {
-      throw error;
-    }
-    return "";
+const loopbackUrl = Schema.String.check(
+  Schema.isPattern(/^http:\/\/127\.0\.0\.1:\d+$/),
+);
+const localUrls = Config.all({
+  NEXT_PUBLIC_CONVEX_URL: Config.schema(loopbackUrl, "NEXT_PUBLIC_CONVEX_URL"),
+  NEXT_PUBLIC_CONVEX_SITE_URL: Config.schema(
+    loopbackUrl,
+    "NEXT_PUBLIC_CONVEX_SITE_URL",
+  ),
+});
+
+const getLocalUrls = Effect.fnUntraced(function* (
+  envFile: string,
+  deployment: string,
+) {
+  const provider = yield* ConfigProvider.fromDotEnv({ path: envFile }).pipe(
+    Effect.catchIf(
+      (error) => error.reason._tag === "NotFound",
+      () => Effect.succeed(undefined),
+    ),
+  );
+  if (!provider) return;
+
+  const config = Config.all({
+    deployment: Config.Literal(deployment, "CONVEX_DEPLOYMENT"),
+    urls: localUrls,
   });
-  if (!contents) return;
-  const env = parseEnv(contents);
-  const {
-    CONVEX_DEPLOYMENT,
-    NEXT_PUBLIC_CONVEX_URL,
-    NEXT_PUBLIC_CONVEX_SITE_URL,
-  } = env;
-  if (
-    !CONVEX_DEPLOYMENT ||
-    !NEXT_PUBLIC_CONVEX_URL ||
-    !NEXT_PUBLIC_CONVEX_SITE_URL
-  )
-    return;
-
-  if (
-    CONVEX_DEPLOYMENT !== deployment ||
-    ![NEXT_PUBLIC_CONVEX_URL, NEXT_PUBLIC_CONVEX_SITE_URL].every((url) =>
-      /^http:\/\/127\.0\.0\.1:\d+$/.test(url),
-    )
-  ) {
-    throw new Error(
-      "Browser tests require an anonymous Convex deployment on localhost.",
+  const deploymentConfig = yield* Config.option(config)
+    .parse(provider)
+    .pipe(
+      Effect.mapError(
+        () =>
+          new TestRunnerError({
+            message:
+              "Browser tests require a fresh anonymous Convex deployment with local URLs.",
+          }),
+      ),
     );
-  }
-  return { NEXT_PUBLIC_CONVEX_URL, NEXT_PUBLIC_CONVEX_SITE_URL };
-}
+  return Option.getOrUndefined(deploymentConfig)?.urls;
+});
 
-process.once("SIGINT", () => cancel.abort());
-process.once("SIGTERM", () => cancel.abort());
-
-await mkdir(scratch, { recursive: true });
-const project = await mkdtemp(join(scratch, "firefly-auth-"));
-let convex: ChildProcess | undefined;
-try {
-  await prepareProject(project);
-  const appUrl = `http://localhost:${await allocateAppPort()}`;
-  const deployment = `anonymous:anonymous-${basename(project)}`;
-  const envFile = join(project, ".env.local");
-  const settingsFile = join(project, ".env.e2e");
-  await writeFile(
-    settingsFile,
-    `SITE_URL=${appUrl}\nRESEND_KEY=re_local_test\nSENDER_EMAIL=auth@example.test\nSENDER_NAME=Firefly Test\n`,
+const program = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const childEnv = {
+    ...Object.fromEntries(
+      Object.entries(process.env).filter(
+        ([name]) => !/^(CONVEX_|NEXT_PUBLIC_CONVEX_)/.test(name),
+      ),
+    ),
+    NEXT_TELEMETRY_DISABLED: "1",
+  };
+  const root = yield* path.fromFileUrl(new URL("../", import.meta.url));
+  const scratch = path.join(root, ".e2e");
+  const convexCli = yield* path.fromFileUrl(
+    new URL(
+      convexPackage.bin.convex,
+      import.meta.resolve("convex/package.json"),
+    ),
+  );
+  const playwrightCli = yield* path.fromFileUrl(
+    new URL(import.meta.resolve("@playwright/test/cli")),
   );
 
-  convex = start(
-    convexCli,
-    ["dev", "--typecheck", "disable", "--tail-logs", "disable"],
-    project,
-    convexEnv,
+  yield* fs.makeDirectory(scratch, { recursive: true });
+  const project = yield* fs.makeTempDirectoryScoped({
+    directory: scratch,
+    prefix: "firefly-auth-",
+  });
+  yield* Effect.uninterruptible(prepareProject(root, project));
+  const port = yield* allocateAppPort;
+  const appUrl = `http://localhost:${port}`;
+  const deployment = `anonymous:anonymous-${path.basename(project)}`;
+  const envFile = path.join(project, ".env.local");
+  const settingsFile = path.join(project, ".env.e2e");
+  yield* Effect.uninterruptible(
+    fs.writeFileString(
+      settingsFile,
+      `SITE_URL=${appUrl}\nRESEND_KEY=re_local_test\nSENDER_EMAIL=auth@example.test\nSENDER_NAME=Firefly Test\n`,
+    ),
   );
-  convex.once("error", (error) => cancel.abort(error));
-  const urls = await waitFor("local deployment configuration", convex, () =>
+
+  const convex = yield* spawner.spawn(
+    nodeCommand(
+      convexCli,
+      ["dev", "--typecheck", "disable", "--tail-logs", "disable"],
+      { cwd: project, env: childEnv, forceKillAfter: "5 seconds" },
+    ),
+  );
+  const urls = yield* waitFor(
+    "local deployment configuration",
+    convex,
     getLocalUrls(envFile, deployment),
   );
-  await run(
-    convexCli,
-    ["env", "set", "--env-file", envFile, "--from-file", settingsFile],
-    project,
-    convexEnv,
+  yield* run(
+    "Convex environment setup",
+    nodeCommand(
+      convexCli,
+      ["env", "set", "--env-file", envFile, "--from-file", settingsFile],
+      { cwd: project, env: childEnv },
+    ),
   );
-  const client = new ConvexHttpClient(urls.NEXT_PUBLIC_CONVEX_URL);
-  await waitFor("deployed auth functions", convex, async () => {
-    try {
-      await client.query(
-        makeFunctionReference<"query">("auth:isAuthenticated"),
-        {},
-      );
-      return true;
-    } catch {
-      return undefined;
-    }
-  });
-  await run(playwrightCli, ["test", ...process.argv.slice(2)], root, {
-    ...convexEnv,
-    ...urls,
-    E2E_APP_URL: appUrl,
-    E2E_PROJECT_DIR: project,
-  });
-} finally {
-  if (convex?.pid && convex.exitCode === null && convex.signalCode === null) {
-    const stopped = once(convex, "exit");
-    convex.kill("SIGINT");
-    await stopped;
-  }
-  await rm(project, { recursive: true, force: true });
-}
+  const isAuthenticated = makeFunctionReference<"query">(
+    "auth:isAuthenticated",
+  );
+  const probeAuth = Effect.tryPromise((signal) => {
+    const client = new ConvexHttpClient(urls.NEXT_PUBLIC_CONVEX_URL, {
+      fetch: (input, init) => fetch(input, { ...init, signal }),
+    });
+    return client.query(isAuthenticated, {});
+  }).pipe(
+    Effect.as(true),
+    Effect.orElseSucceed(() => undefined),
+  );
+  yield* waitFor("deployed auth functions", convex, probeAuth);
+
+  yield* run(
+    "Playwright",
+    nodeCommand(playwrightCli, ["test", ...process.argv.slice(2)], {
+      cwd: root,
+      env: {
+        ...childEnv,
+        ...urls,
+        E2E_APP_URL: appUrl,
+        E2E_PROJECT_DIR: project,
+      },
+    }),
+  );
+}).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
+
+NodeRuntime.runMain(program);
