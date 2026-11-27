@@ -5,15 +5,28 @@ import {
   useIsPresent,
   useReducedMotion,
   type Transition,
+  type Variants,
 } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-const spring: Transition = { type: "spring", duration: 0.5, bounce: 0 };
+const easeOut = [0.23, 1, 0.32, 1] as const;
+const heightTransition: Transition = {
+  type: "tween",
+  duration: 0.2,
+  ease: easeOut,
+};
 const instant: Transition = { duration: 0 };
-const panelVariants = {
-  enter: (direction: number) => ({ x: 24 * direction, opacity: 0 }),
-  active: { x: 0, opacity: 1 },
-  exit: (direction: number) => ({ x: -24 * direction, opacity: 0 }),
+const panelVariants: Variants = {
+  enter: (offset: number) => ({ x: offset, opacity: 0 }),
+  active: {
+    x: 0,
+    opacity: 1,
+    transition: { duration: 0.16, delay: 0.08, ease: easeOut },
+  },
+  exit: {
+    opacity: 0,
+    transition: { duration: 0.125, ease: easeOut },
+  },
 };
 
 export function AnimatedAuthPanel({
@@ -36,25 +49,24 @@ export function AnimatedAuthPanel({
     }
   }, [reducedMotion]);
 
-  const transition = reducedMotion ? instant : spring;
+  const offset = reducedMotion ? 0 : 8 * direction;
 
   return (
     <motion.div
       className="-mx-1 -my-1 overflow-hidden"
       initial={false}
       animate={{ height: reducedMotion ? "auto" : (height ?? "auto") }}
-      transition={transition}
+      transition={reducedMotion ? instant : heightTransition}
     >
       <div ref={measureRef} className="relative p-1">
-        <AnimatePresence initial={false} mode="popLayout" custom={direction}>
+        <AnimatePresence initial={false} mode="popLayout">
           <motion.div
             key={step}
-            custom={direction}
+            custom={offset}
             variants={panelVariants}
-            initial={reducedMotion ? false : "enter"}
+            initial="enter"
             animate="active"
             exit="exit"
-            transition={transition}
           >
             <PanelContent>{children}</PanelContent>
           </motion.div>
