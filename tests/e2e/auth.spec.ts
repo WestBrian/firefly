@@ -1,10 +1,15 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { expect, test, type Page } from "@playwright/test";
+import convexPackage from "convex/package.json";
 
 const exec = promisify(execFile);
+const convexCli = join(
+  dirname(require.resolve("convex/package.json")),
+  convexPackage.bin.convex,
+);
 const passkeyButton = "Continue with passkey";
 const invalidCredentials = "The email address or password is incorrect.";
 
@@ -74,7 +79,7 @@ async function emailLink({
         const { stdout } = await exec(
           process.execPath,
           [
-            join(project, "node_modules/convex/bin/main.js"),
+            convexCli,
             "run",
             "--component",
             "resend",

@@ -1,6 +1,6 @@
 import { setupConvexAuthServer } from "@convex-dev/auth/ssr";
 import { env } from "@/env";
-import { api } from "../../../convex/_generated/api";
+import { api } from "../../../../convex/_generated/api";
 
 export const auth = setupConvexAuthServer({
   convexUrl: env.NEXT_PUBLIC_CONVEX_URL,

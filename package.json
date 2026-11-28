@@ -5,8 +5,10 @@
   "scripts": {
     "dev": "convex dev --start 'next dev'",
     "dev:local": "convex deployment select local && convex dev --start 'next dev'",
+    "dev:next": "next dev",
     "build": "next build",
     "start": "next start",
+    "typegen": "next typegen",
     "test:e2e": "node scripts/test-e2e.mts",
     "lint": "ls-lint && eslint",
     "fallow": "fallow",

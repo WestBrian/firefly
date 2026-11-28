@@ -14,7 +14,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: `node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port ${new URL(E2E_APP_URL).port}`,
+    command: `npm run dev:next -- --hostname 127.0.0.1 --port ${new URL(E2E_APP_URL).port}`,
     cwd: E2E_PROJECT_DIR,
     url: E2E_APP_URL,
     timeout: 90_000,

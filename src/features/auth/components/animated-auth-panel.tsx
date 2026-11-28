@@ -1,3 +1,5 @@
+"use client";
+
 import { resize } from "motion";
 import {
   AnimatePresence,
@@ -7,7 +9,7 @@ import {
   type Transition,
   type Variants,
 } from "motion/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 
 const easeOut = [0.23, 1, 0.32, 1] as const;
 const heightTransition: Transition = {
@@ -38,16 +40,16 @@ export function AnimatedAuthPanel({
   direction: 1 | -1;
   children: ReactNode;
 }) {
-  const measureRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number>();
   const reducedMotion = useReducedMotion();
-
-  useEffect(() => {
-    const content = measureRef.current;
-    if (content && !reducedMotion) {
-      return resize(content, (_, { height }) => setHeight(height));
-    }
-  }, [reducedMotion]);
+  const measureRef = useCallback(
+    (content: HTMLDivElement | null) => {
+      if (content && !reducedMotion) {
+        return resize(content, (_, { height }) => setHeight(height));
+      }
+    },
+    [reducedMotion],
+  );
 
   const offset = reducedMotion ? 0 : 8 * direction;
 

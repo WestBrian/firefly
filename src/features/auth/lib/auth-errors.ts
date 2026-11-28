@@ -11,7 +11,7 @@ import type {
   UsernamePasskeyAutofillError,
 } from "@convex-dev/auth/methods/username-passkey/react";
 
-export type AuthResult =
+type AuthResult =
   | SignInResult
   | SignUpResult
   | StartPasswordRecoveryResult

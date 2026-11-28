@@ -6,11 +6,13 @@ import {
   type CompletePasswordRecoveryState,
   type CompleteSignUpState,
 } from "@convex-dev/auth/methods/email-password/react";
+import { IconLock } from "@tabler/icons-react";
+import { useForm, useStore } from "@tanstack/react-form";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
-import { buttonVariants } from "@/shared/components/ui/button";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 import {
   Card,
   CardContent,
@@ -18,9 +20,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
+import { FieldGroup } from "@/shared/components/ui/field";
 import { api } from "../../../../convex/_generated/api";
 import { authErrorMessage } from "../lib/auth-errors";
-import { AuthForm, newPasswordField } from "./auth-form";
+import { syncAutofill } from "../lib/sync-autofill";
+import { AuthInput } from "./auth-input";
 
 export function EmailLink({ flow }: { flow: "verification" | "recovery" }) {
   const code = useSearchParams().get("code");
@@ -57,16 +61,76 @@ function ResetPassword({ code }: { code: string }) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <AuthForm
-          fields={[newPasswordField]}
-          label="Reset password"
-          pending={state.pending}
-          submit={({ password }) =>
-            state.completePasswordRecovery({ newPassword: password })
-          }
-        />
+        <ResetPasswordForm state={state} />
       </CardContent>
     </Card>
+  );
+}
+
+function ResetPasswordForm({
+  state,
+}: {
+  state: Extract<CompletePasswordRecoveryState, { status: "ready" }>;
+}) {
+  const { pending, completePasswordRecovery } = state;
+  const [error, setError] = useState<string | null>(null);
+  const form = useForm({
+    defaultValues: { password: "" },
+    onSubmit: async ({ value }) => {
+      setError(null);
+      const result = await completePasswordRecovery({
+        newPassword: value.password,
+      });
+      if ("userError" in result) setError(authErrorMessage(result.userError));
+    },
+  });
+  const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
+  const isPending = pending || isSubmitting;
+
+  return (
+    <form
+      method="post"
+      aria-label="Reset password"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (pending || form.state.isSubmitting) return;
+        syncAutofill(event.currentTarget, ["password"], form);
+
+        void form
+          .handleSubmit()
+          .catch(() => setError("Something went wrong. Please try again."));
+      }}
+    >
+      <FieldGroup>
+        <form.Field name="password">
+          {(field) => (
+            <AuthInput
+              field={field}
+              disabled={isPending}
+              label="Password"
+              type="password"
+              autoComplete="new-password"
+              icon={<IconLock />}
+            />
+          )}
+        </form.Field>
+
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        <Button
+          type="submit"
+          isDisabled={isPending}
+          className="w-full"
+          size="lg"
+        >
+          {isPending ? "Please wait…" : "Reset password"}
+        </Button>
+      </FieldGroup>
+    </form>
   );
 }
 
