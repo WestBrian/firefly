@@ -1,9 +1,0 @@
-{
-  "name": "firefly",
-  "install": "[ ! -d '/agent/repos/firefly' ] || cd '/agent/repos/firefly' || exit $?; ./scripts/cloud-agent-install.sh",
-  "start": "[ ! -d '/agent/repos/firefly' ] || cd '/agent/repos/firefly' || exit $?; exec ./scripts/cloud-agent-start.sh",
-  "ports": [
-    { "name": "Next.js", "port": 3000 },
-    { "name": "Convex", "port": 3210 }
-  ]
-}
