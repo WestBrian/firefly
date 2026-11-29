@@ -7,9 +7,6 @@ import { APP_NAME } from "@/shared/lib/constants";
 import { isAuthenticatedNextjs } from "@/shared/providers/convex";
 import portfolioIllustration from "./assets/portfolio-illustration.webp";
 
-// TODO(#11): Remove after upgrading to a Next.js release with the validation fix.
-export const instant = false;
-
 export default async function Home() {
   if (await isAuthenticatedNextjs()) redirect("/dashboard");
 
