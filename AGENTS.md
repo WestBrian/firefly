@@ -39,6 +39,6 @@ Shared email/password login for agents. Source of truth: `AGENT_TEST_USER` in `s
 - email: `agent@firefly.test`
 - password: `Firefly-agent-login-ok`
 
-Cursor Cloud `install` (`scripts/cloud-agent-install.sh`) seeds this user after `npx convex dev --once`. On Codex or a local shell, run `npm run seed:test-user` once Convex is answering if the user is missing.
+Cursor Cloud `install` (`scripts/cloud-agent-install.sh`) seeds this user via `npx convex dev --once --start` so the local backend stays up for `convex import`. On Codex or a local shell, run `npm run seed:test-user` while `npx convex dev` is answering if the user is missing.
 
 Sign in through the normal email/password form with those credentials.
