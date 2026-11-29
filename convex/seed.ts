@@ -1,20 +1,13 @@
 import { DEFAULT_MIN_PASSWORD_LENGTH } from "@convex-dev/auth/methods/email-password";
 import { v } from "convex/values";
 import { components } from "./_generated/api";
-import { internalMutation, type MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { internalMutation } from "./_generated/server";
 
 export const AGENT_TEST_USER = {
-  key: "agentTestUser",
   email: "agent@firefly.test",
   password: "Firefly-agent-login-ok",
 } as const;
-
-async function createTestUser(ctx: MutationCtx) {
-  const userId = await ctx.db.insert("users", {});
-  await ctx.runMutation(components.auth.public.markUserIdCreated, { userId });
-  await ctx.db.insert("seedAccounts", { key: AGENT_TEST_USER.key, userId });
-  return userId;
-}
 
 export const ensureTestUser = internalMutation({
   args: {},
@@ -26,19 +19,41 @@ export const ensureTestUser = internalMutation({
     emailAttached: v.boolean(),
   }),
   handler: async (ctx) => {
-    const seeded = await ctx.db
-      .query("seedAccounts")
-      .withIndex("by_key", (q) => q.eq("key", AGENT_TEST_USER.key))
-      .unique();
-    const existing = seeded && (await ctx.db.get("users", seeded.userId));
-    if (seeded && !existing) {
-      await ctx.db.delete("seedAccounts", seeded._id);
-      await ctx.runMutation(components.authEmail.verifiedEmails.deleteUser, {
-        userId: seeded.userId,
-      });
+    const lookup = await ctx.runMutation(
+      components.authEmail.verifiedEmails.lookupEmail,
+      { email: AGENT_TEST_USER.email },
+    );
+    if (!lookup.success && lookup.userError.error === "RATE_LIMITED") {
+      throw new Error(
+        `Seed email lookup rate limited. Retry in ${lookup.userError.retryAfterMs}ms.`,
+      );
     }
-    const created = !existing;
-    const userId = existing ? existing._id : await createTestUser(ctx);
+
+    let created = false;
+    let userId: Id<"users">;
+    if (lookup.success) {
+      const existingId = ctx.db.normalizeId("users", lookup.userId);
+      const existing =
+        existingId === null ? null : await ctx.db.get("users", existingId);
+      if (existing === null) {
+        await ctx.runMutation(components.authEmail.verifiedEmails.deleteUser, {
+          userId: lookup.userId,
+        });
+        userId = await ctx.db.insert("users", {});
+        await ctx.runMutation(components.auth.public.markUserIdCreated, {
+          userId,
+        });
+        created = true;
+      } else {
+        userId = existing._id;
+      }
+    } else {
+      userId = await ctx.db.insert("users", {});
+      await ctx.runMutation(components.auth.public.markUserIdCreated, {
+        userId,
+      });
+      created = true;
+    }
 
     const result = await ctx.runMutation(
       components.authPassword.public._internal_dangerous_setPassword,
