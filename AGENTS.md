@@ -31,3 +31,12 @@ This repo uses a skills-only pstack install (no SessionStart routing hook). The 
 ## Browser tools
 
 For browser-based work, prefer your environment’s built-in browser when it is available.
+
+## Test user
+
+Run `npm run seed:test-user` once per deployment to create (or repair) the shared login for agents. It is idempotent. Sign in with email and password:
+
+- email: `agent@firefly.test`
+- password: `Firefly-agent-login-ok`
+
+The credentials live in `convex/seed.ts`. The script runs against the deployment in `.env.local`.
