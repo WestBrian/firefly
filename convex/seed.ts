@@ -1,5 +1,5 @@
 import { DEFAULT_MIN_PASSWORD_LENGTH } from "@convex-dev/auth/methods/email-password";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { components } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation } from "./_generated/server";
@@ -24,9 +24,10 @@ export const ensureTestUser = internalMutation({
       { email: AGENT_TEST_USER.email },
     );
     if (!lookup.success && lookup.userError.error === "RATE_LIMITED") {
-      throw new Error(
-        `Seed email lookup rate limited. Retry in ${lookup.userError.retryAfterMs}ms.`,
-      );
+      throw new ConvexError({
+        code: "RATE_LIMITED",
+        retryAfterMs: lookup.userError.retryAfterMs,
+      });
     }
 
     let created = false;
@@ -64,7 +65,10 @@ export const ensureTestUser = internalMutation({
       },
     );
     if (!result.success) {
-      throw new Error(`Seed password rejected: ${result.userError.error}`);
+      throw new ConvexError({
+        code: "PASSWORD_REJECTED",
+        reason: result.userError.error,
+      });
     }
 
     const emails = await ctx.runQuery(
