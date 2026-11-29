@@ -3,11 +3,7 @@ import { ConvexError, v } from "convex/values";
 import { components } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation } from "./_generated/server";
-
-export const AGENT_TEST_USER = {
-  email: "agent@firefly.test",
-  password: "Firefly-agent-login-ok",
-} as const;
+import { AGENT_TEST_USER } from "../src/shared/lib/agent-test-user";
 
 export const ensureTestUser = internalMutation({
   args: {},

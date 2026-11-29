@@ -34,7 +34,7 @@ For browser-based work, prefer your environment’s built-in browser when it is 
 
 ## Agent login
 
-Shared email/password login for agents. Source of truth: `AGENT_TEST_USER` in `convex/seed.ts`.
+Shared email/password login for agents. Source of truth: `AGENT_TEST_USER` in `src/shared/lib/agent-test-user.ts`.
 
 - email: `agent@firefly.test`
 - password: `Firefly-agent-login-ok`
