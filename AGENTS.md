@@ -31,3 +31,14 @@ This repo uses a skills-only pstack install (no SessionStart routing hook). The 
 ## Browser tools
 
 For browser-based work, prefer your environment’s built-in browser when it is available.
+
+## Agent login
+
+Shared email/password login for agents. Source of truth: `AGENT_TEST_USER` in `convex/seed.ts`.
+
+- email: `agent@firefly.test`
+- password: `Firefly-agent-login-ok`
+
+Cursor Cloud `start` seeds this user after Convex is up. On Codex or a local shell, run `npm run seed:test-user` once Convex is answering if the user is missing.
+
+To skip the sign-in form on a local anonymous deployment, open `/dev/agent-enter`.
