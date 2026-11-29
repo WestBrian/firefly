@@ -13,11 +13,12 @@
     "lint": "ls-lint && eslint",
     "fallow": "fallow",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@alpacahq/alpaca-trade-api": "^5.0.0",
-    "@convex-dev/auth": "^2.1.0",
+    "@convex-dev/auth": "2.1.0",
     "@convex-dev/resend": "^0.2.10",
     "@t3-oss/env-nextjs": "^0.13.11",
     "@tabler/icons-react": "^3.52.0",
@@ -47,6 +48,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "fallow": "^3.44.0",
+    "patch-package": "^8.0.1",
     "prettier": "3.10.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
