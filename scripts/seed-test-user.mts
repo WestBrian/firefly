@@ -64,9 +64,9 @@ const ensureTestUser = Effect.fnUntraced(function* (
     "seed:ensureTestUser",
     "{}",
   ]);
-  return yield* Schema.decodeUnknownEffect(
-    Schema.fromJsonString(SeedAccount),
-  )(stdout).pipe(
+  return yield* Schema.decodeUnknownEffect(Schema.fromJsonString(SeedAccount))(
+    stdout,
+  ).pipe(
     Effect.mapError(
       (error) =>
         new SeedError({
