@@ -40,6 +40,20 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    files: ["convex/**/*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            ":matches(NewExpression, CallExpression)[callee.name='Error']",
+          message:
+            "Throw ConvexError from convex/values. A production deployment redacts the message of an Error to 'Server Error' and only delivers the data of a ConvexError to the client.",
+        },
+      ],
+    },
+  },
+  {
     files: ["**/*.{js,jsx,ts,tsx}"],
     plugins: { shadcn },
     rules: {

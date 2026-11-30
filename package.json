@@ -9,6 +9,7 @@
     "build": "next build",
     "start": "next start",
     "typegen": "next typegen",
+    "seed:test-user": "node scripts/seed-test-user.mts",
     "test:e2e": "node scripts/test-e2e.mts",
     "lint": "ls-lint && eslint",
     "fallow": "fallow",

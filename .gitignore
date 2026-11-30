@@ -14,6 +14,7 @@
 /coverage
 /.fallow/
 /.e2e/
+/.seed/
 /test-results/
 
 # next.js

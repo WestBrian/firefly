@@ -31,3 +31,7 @@ This repo uses a skills-only pstack install (no SessionStart routing hook). The 
 ## Browser tools
 
 For browser-based work, prefer your environment’s built-in browser when it is available.
+
+## Agent login
+
+Shared email/password login for agents. Source of truth: `AGENT_TEST_USER` in `src/shared/lib/agent-test-user.ts`.
