@@ -1,5 +1,10 @@
 import type { ESLint, Rule } from "eslint";
 
+const typeDeclarations = new Set([
+  "TSInterfaceDeclaration",
+  "TSTypeAliasDeclaration",
+]);
+
 const libraryFiles = {
   rules: {
     "one-export": {
@@ -38,6 +43,14 @@ const libraryFiles = {
             if ("exportKind" in node && node.exportKind === "type") return;
 
             const declaration = node.declaration;
+            if (declaration && typeDeclarations.has(declaration.type)) return;
+
+            const values = node.specifiers.filter(
+              (specifier) =>
+                !("exportKind" in specifier && specifier.exportKind === "type"),
+            );
+            if (!declaration && values.length === 0) return;
+
             if (isConstants) {
               if (
                 declaration?.type !== "VariableDeclaration" ||
@@ -54,20 +67,22 @@ const libraryFiles = {
             }
 
             if (declaration?.type === "VariableDeclaration") {
-              checkExports(node, declaration.declarations.length);
+              checkExports(
+                node,
+                context.sourceCode.getDeclaredVariables(declaration).length,
+              );
             } else if (declaration) {
               checkExports(node);
             } else {
-              const values = node.specifiers.filter(
-                (specifier) =>
-                  !(
-                    "exportKind" in specifier && specifier.exportKind === "type"
-                  ),
-              );
               checkExports(node, values.length);
             }
           },
           ExportDefaultDeclaration(node) {
+            if (
+              ("exportKind" in node && node.exportKind === "type") ||
+              typeDeclarations.has(node.declaration.type)
+            )
+              return;
             if (isConstants) context.report({ node, messageId: "constants" });
             else checkExports(node);
           },

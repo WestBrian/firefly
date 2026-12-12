@@ -6,6 +6,7 @@ import tseslint from "typescript-eslint";
 import convexErrors from "./eslint/convex-errors.mts";
 import envExample from "./eslint/env-example.mts";
 import libraryFiles from "./eslint/library-files.mts";
+import tanstackForms from "./eslint/tanstack-forms.mts";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -72,19 +73,15 @@ const eslintConfig = defineConfig([
   },
   {
     files: ["src/**/*.{jsx,tsx}"],
+    plugins: { "tanstack-forms": tanstackForms },
     rules: {
+      "tanstack-forms/submit-handler": "error",
       "no-restricted-syntax": [
         "error",
         {
           selector:
             "JSXAttribute[name.name='className'] > JSXExpressionContainer > :matches(ConditionalExpression, LogicalExpression)",
           message: "Use cn() to combine conditional class names.",
-        },
-        {
-          selector:
-            ":matches(Program:not(:has(ImportDeclaration[source.value='@tanstack/react-form'])) JSXOpeningElement[name.name='form'], JSXOpeningElement[name.name='form']:not(:has(JSXAttribute[name.name='onSubmit'] CallExpression[callee.type='MemberExpression'][callee.property.name='handleSubmit'])))",
-          message:
-            "Use TanStack Form and call form.handleSubmit() in the form's onSubmit handler.",
         },
       ],
     },
