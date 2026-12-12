@@ -9,6 +9,7 @@ const libraryFiles = {
         messages: {
           oneExport: "Put each runtime export in its own library file.",
           constants: "Export only constants and types from constants files.",
+          types: "Export only types from types files.",
           wildcard: "Export the library value explicitly for this file.",
         },
       },
@@ -16,9 +17,16 @@ const libraryFiles = {
         const isConstants = /(?:^|[/\\])constants\.[cm]?[jt]sx?$/u.test(
           context.filename,
         );
+        const isTypes = /(?:^|[/\\])types\.[cm]?[jt]sx?$/u.test(
+          context.filename,
+        );
         let exportCount = 0;
 
         function checkExports(node: Rule.Node, count = 1) {
+          if (isTypes && count > 0) {
+            context.report({ node, messageId: "types" });
+            return;
+          }
           exportCount += count;
           if (count > 0 && exportCount > 1) {
             context.report({ node, messageId: "oneExport" });
@@ -65,7 +73,7 @@ const libraryFiles = {
           },
           ExportAllDeclaration(node) {
             if ("exportKind" in node && node.exportKind === "type") return;
-            context.report({ node, messageId: "wildcard" });
+            context.report({ node, messageId: isTypes ? "types" : "wildcard" });
           },
         };
       },

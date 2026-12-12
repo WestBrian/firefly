@@ -4,7 +4,7 @@ import { ConvexError, v } from "convex/values";
 import {
   MAX_PORTFOLIO_NAME_LENGTH,
   starterStocks,
-} from "../src/features/portfolio/lib/constants";
+} from "../src/features/portfolio/constants";
 import { findStarterStock } from "../src/features/portfolio/lib/find-starter-stock";
 import type { PortfolioErrorData } from "../src/features/portfolio/lib/portfolio-error-data";
 import type { Id } from "./_generated/dataModel";

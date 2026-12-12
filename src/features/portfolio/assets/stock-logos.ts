@@ -1,5 +1,5 @@
 import type { StaticImageData } from "next/image";
-import type { starterStocks } from "../lib/constants";
+import type { StockSymbol } from "../types";
 import apple from "./aapl.png";
 import amazon from "./amzn.png";
 import costco from "./cost.png";
@@ -30,4 +30,4 @@ export const stockLogos = {
   TSLA: tesla,
   V: visa,
   WMT: walmart,
-} satisfies Record<(typeof starterStocks)[number]["symbol"], StaticImageData>;
+} satisfies Record<StockSymbol, StaticImageData>;

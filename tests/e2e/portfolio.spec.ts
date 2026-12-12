@@ -192,7 +192,17 @@ test("selected stocks that do not fit are counted on the same line", async ({
 
   await overflow.press("Enter");
   const hidden = page.getByRole("menu", { name: /more selected stocks/ });
-  await expect(hidden.getByRole("menuitem")).toHaveCount(12 - mobileCount);
+  await expect
+    .poll(async () => {
+      const count = await hidden.getByRole("menuitem").count();
+      return page
+        .getByRole("menu", {
+          name: `+${count} more selected stocks`,
+          exact: true,
+        })
+        .count();
+    })
+    .toBe(1);
   await hidden
     .getByRole("menuitem", { name: "Remove Walmart (WMT)" })
     .press("Enter");

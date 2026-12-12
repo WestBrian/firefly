@@ -17,4 +17,22 @@ export const starterStocks = [
   { symbol: "WMT", name: "Walmart" },
 ] as const;
 
-export type StockSymbol = (typeof starterStocks)[number]["symbol"];
+const suggestedSymbols = new Set([
+  "AAPL",
+  "AMZN",
+  "COST",
+  "DIS",
+  "GOOGL",
+  "KO",
+  "META",
+  "MSFT",
+  "NFLX",
+  "NVDA",
+  "TSLA",
+  "WMT",
+]);
+export const suggestedStocks = starterStocks.filter(({ symbol }) =>
+  suggestedSymbols.has(symbol),
+);
+
+export const MOBILE_SUGGESTED_STOCK_LIMIT = 6;

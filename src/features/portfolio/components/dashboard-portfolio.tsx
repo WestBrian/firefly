@@ -9,11 +9,12 @@ import { useId, useState } from "react";
 import { stockLogos } from "@/features/portfolio/assets/stock-logos";
 import {
   MAX_PORTFOLIO_NAME_LENGTH,
-  starterStocks,
-  type StockSymbol,
-} from "@/features/portfolio/lib/constants";
+  MOBILE_SUGGESTED_STOCK_LIMIT,
+  suggestedStocks,
+} from "@/features/portfolio/constants";
 import { findStarterStock } from "@/features/portfolio/lib/find-starter-stock";
 import { portfolioErrorMessage } from "@/features/portfolio/lib/portfolio-error-message";
+import type { Stock, StockSymbol } from "@/features/portfolio/types";
 import { ConvexAuthGate } from "@/shared/components/convex-auth-gate";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -29,26 +30,6 @@ import { api } from "../../../../convex/_generated/api";
 import { PortfolioLoading } from "./portfolio-loading";
 import { PortfolioUnauthenticated } from "./portfolio-unauthenticated";
 import { SelectedStockBadges } from "./selected-stock-badges";
-
-type Stock = (typeof starterStocks)[number];
-
-const suggestedSymbols = new Set<StockSymbol>([
-  "AAPL",
-  "AMZN",
-  "COST",
-  "DIS",
-  "GOOGL",
-  "KO",
-  "META",
-  "MSFT",
-  "NFLX",
-  "NVDA",
-  "TSLA",
-  "WMT",
-]);
-const suggestedStocks = starterStocks.filter(({ symbol }) =>
-  suggestedSymbols.has(symbol),
-);
 
 export function DashboardPortfolio() {
   return (
@@ -257,7 +238,9 @@ function FirstPortfolioForm() {
                     <li
                       key={stock.symbol}
                       className={cn(
-                        !searchTerm && index >= 6 && "hidden sm:block",
+                        !searchTerm &&
+                          index >= MOBILE_SUGGESTED_STOCK_LIMIT &&
+                          "hidden sm:block",
                       )}
                     >
                       <label className="relative flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-lg px-2 hover:bg-muted/60 has-checked:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring">

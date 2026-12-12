@@ -23,7 +23,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
-import type { StockSymbol } from "../lib/constants";
+import type { StockSymbol } from "../types";
 import { findStarterStock } from "../lib/find-starter-stock";
 
 const easeOut = [0.23, 1, 0.32, 1] as const;

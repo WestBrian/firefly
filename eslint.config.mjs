@@ -63,7 +63,10 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["src/**/lib/**/*.{js,jsx,ts,tsx,mts}"],
+    files: [
+      "src/**/lib/**/*.{js,jsx,ts,tsx,mts}",
+      "src/features/*/{constants,types}.{js,jsx,ts,tsx,mts}",
+    ],
     plugins: { "library-files": libraryFiles },
     rules: { "library-files/one-export": "error" },
   },
