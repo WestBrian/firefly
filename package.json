@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "convex dev --start 'next dev'",
-    "dev:local": "convex deployment select local && convex dev --start 'next dev'",
+    "dev:local": "node scripts/setup-convex-env.mts --start-local",
     "dev:next": "next dev",
     "build": "next build",
     "start": "next start",

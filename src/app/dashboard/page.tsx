@@ -1,12 +1,7 @@
 import { IconChartLine } from "@tabler/icons-react";
 import { redirect } from "next/navigation";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
+import { DashboardPortfolio } from "@/features/portfolio/components/dashboard-portfolio";
 import { isAuthenticatedNextjs } from "@/shared/providers/convex";
 import { APP_NAME } from "@/shared/lib/constants";
 
@@ -17,9 +12,9 @@ export default async function Dashboard() {
   if (!(await isAuthenticatedNextjs())) redirect("/");
 
   return (
-    <div className="min-h-svh bg-muted/40">
-      <header className="border-b border-border bg-background">
-        <div className="mx-auto flex max-w-7xl items-start justify-between gap-4 px-6 py-5 sm:px-10 lg:px-14">
+    <div className="min-h-svh bg-background">
+      <header>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-5 sm:px-10">
           <div className="flex items-center gap-3">
             <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
               <IconChartLine aria-hidden="true" className="size-4" />
@@ -31,16 +26,9 @@ export default async function Dashboard() {
           <SignOutButton />
         </div>
       </header>
-      <main className="mx-auto grid max-w-7xl gap-6 px-6 py-10 sm:px-10 lg:px-14">
-        <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>Portfolio overview</h2>
-            </CardTitle>
-            <CardDescription>No portfolio data yet.</CardDescription>
-          </CardHeader>
-        </Card>
+      <main className="mx-auto grid max-w-6xl gap-3 px-6 pt-8 pb-16 sm:px-10 sm:pt-12 sm:pb-24">
+        <h1 className="text-sm font-medium text-muted-foreground">Dashboard</h1>
+        <DashboardPortfolio />
       </main>
     </div>
   );

@@ -32,6 +32,12 @@ This repo uses a skills-only pstack install (no SessionStart routing hook). The 
 
 For browser-based work, prefer your environment’s built-in browser when it is available.
 
+## UI components
+
+Before implementing a dropdown, dialog, or other standard UI control, check `src/shared/components/ui` for an existing component. If a component is missing, search the shadcn registry with the shadcn MCP.
+
+Preview a registry match with `npx shadcn add <component> --dry-run` to confirm it supports the style in `components.json`. Use the preview as the fallback when the MCP is unavailable. Install and compose the registry component when it fits the design and behavior. For example, use `DropdownMenu` for a list of actions that opens from a button. If a custom control is needed, explain what the registry options could not provide.
+
 ## Agent login
 
 Shared email/password login for agents. Source of truth: `AGENT_TEST_USER` in `src/shared/lib/agent-test-user.ts`.
