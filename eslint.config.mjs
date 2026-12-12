@@ -3,6 +3,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import tseslint from "typescript-eslint";
+import convexErrors from "./eslint/convex-errors.mts";
 import envExample from "./eslint/env-example.mts";
 import libraryFiles from "./eslint/library-files.mts";
 
@@ -87,7 +88,16 @@ const eslintConfig = defineConfig([
   },
   {
     files: ["convex/**/*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}"],
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    plugins: { "convex-errors": convexErrors },
     rules: {
+      "convex-errors/structured-data": "error",
       "no-restricted-syntax": [
         "error",
         {
