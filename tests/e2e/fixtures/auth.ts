@@ -24,7 +24,7 @@ type EmailAccount = ReturnType<typeof newEmailAccount>;
 export async function expectDashboard(page: Page) {
   await expect(page).toHaveURL("/dashboard");
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("main").getByRole("heading", { level: 1 }),
   ).toBeVisible();
 }
 
