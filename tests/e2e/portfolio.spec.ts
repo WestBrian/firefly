@@ -162,6 +162,21 @@ test("selected stocks that do not fit are counted on the same line", async ({
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(options).toHaveCount(12);
   for (const option of (await options.all()).slice(1)) await option.check();
+  await expect
+    .poll(async () => {
+      const [badges, button] = await Promise.all([
+        selected.boundingBox(),
+        create.boundingBox(),
+      ]);
+      return (
+        badges !== null &&
+        button !== null &&
+        badges.x + badges.width <= button.x &&
+        badges.y < button.y + button.height &&
+        button.y < badges.y + badges.height
+      );
+    })
+    .toBe(true);
   const desktopCount = await visibleBadges.count();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(options).toHaveCount(6);

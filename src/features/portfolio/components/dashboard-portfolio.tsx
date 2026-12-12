@@ -33,7 +33,6 @@ import {
   FieldSet,
 } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
-import { Separator } from "@/shared/components/ui/separator";
 import { cn } from "@/shared/lib/utils";
 import { api } from "../../../../convex/_generated/api";
 import { PortfolioLoading } from "./portfolio-loading";
@@ -219,16 +218,16 @@ function FirstPortfolioForm() {
               </form.Field>
             </Field>
 
-            <Separator />
-
-            <FieldSet className="min-w-0" disabled={isSaving}>
-              <FieldLegend className="sr-only">Stocks</FieldLegend>
+            <FieldSet className="mt-3 min-w-0" disabled={isSaving}>
+              <FieldLegend>Choose stocks</FieldLegend>
               <Field>
-                <FieldLabel htmlFor={searchId}>Search stocks</FieldLabel>
+                <FieldLabel htmlFor={searchId} className="sr-only">
+                  Search stocks
+                </FieldLabel>
                 <Input
                   id={searchId}
                   type="search"
-                  placeholder="Company or ticker"
+                  placeholder="Search by company or ticker"
                   value={search}
                   className="h-10"
                   onChange={(event) => setSearch(event.target.value)}
@@ -243,7 +242,7 @@ function FirstPortfolioForm() {
                 />
               </Field>
               <div className="grid gap-2">
-                <h2 className="text-sm font-semibold">
+                <h2 className="text-sm font-medium text-muted-foreground">
                   {searchTerm ? "Search results" : "Suggested stocks"}
                 </h2>
                 {matchingStocks.length > 0 ? (
@@ -289,17 +288,8 @@ function FirstPortfolioForm() {
             </FieldSet>
 
             <div className="grid gap-3">
-              <div className="flex flex-col items-start gap-3 sm:flex-row sm:gap-6">
-                <Button
-                  type="submit"
-                  size="lg"
-                  isDisabled={!canSubmit}
-                  className="h-10 w-full sm:w-auto sm:min-w-36"
-                >
-                  {isSaving ? "Creating portfolio…" : "Create portfolio"}
-                  <IconArrowRight aria-hidden="true" />
-                </Button>
-                <div className="flex w-full min-w-0 items-center sm:min-h-10 sm:flex-1">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+                <div className="flex min-w-0 items-center sm:flex-1">
                   <p aria-live="polite" className="sr-only">
                     {symbols.length === 1
                       ? "1 stock selected"
@@ -311,6 +301,15 @@ function FirstPortfolioForm() {
                     onRemove={toggleStock}
                   />
                 </div>
+                <Button
+                  type="submit"
+                  size="lg"
+                  isDisabled={!canSubmit}
+                  className="h-10 w-full sm:w-auto sm:min-w-36 sm:shrink-0"
+                >
+                  {isSaving ? "Creating portfolio…" : "Create portfolio"}
+                  <IconArrowRight aria-hidden="true" />
+                </Button>
               </div>
               <FieldError>{error}</FieldError>
             </div>

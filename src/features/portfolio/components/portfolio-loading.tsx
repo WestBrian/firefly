@@ -1,5 +1,4 @@
 import { Card, CardContent, CardHeader } from "@/shared/components/ui/card";
-import { Separator } from "@/shared/components/ui/separator";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
 import { MOBILE_SUGGESTED_STOCK_LIMIT, suggestedStocks } from "../constants";
@@ -23,8 +22,7 @@ export function PortfolioLoading() {
               <Skeleton className="h-4 w-28" />
               <Skeleton className="h-10 w-full" />
             </div>
-            <Separator />
-            <div className="grid gap-4">
+            <div className="mt-3 grid gap-4">
               <div className="grid gap-3">
                 <Skeleton className="h-4 w-24" />
                 <Skeleton className="h-10 w-full" />
@@ -52,7 +50,10 @@ export function PortfolioLoading() {
                 </div>
               </div>
             </div>
-            <Skeleton className="h-10 w-full sm:w-36" />
+            <div className="grid gap-3">
+              <div className="h-7 sm:hidden" />
+              <Skeleton className="h-10 w-full sm:ml-auto sm:w-36" />
+            </div>
           </div>
         </CardContent>
       </div>
