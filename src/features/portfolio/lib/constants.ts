@@ -18,7 +18,3 @@ export const starterStocks = [
 ] as const;
 
 export type StockSymbol = (typeof starterStocks)[number]["symbol"];
-
-export function findStarterStock(symbol: string) {
-  return starterStocks.find((stock) => stock.symbol === symbol);
-}

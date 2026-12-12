@@ -1,19 +1,20 @@
 "use client";
 
 import { IconArrowRight } from "@tabler/icons-react";
-import { useConvexAuth, useMutation, useQuery } from "convex/react";
+import { useForm, useStore } from "@tanstack/react-form";
+import { useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
-import Link from "next/link";
-import { useId, useState, type SubmitEvent } from "react";
+import { useId, useState } from "react";
 import { stockLogos } from "@/features/portfolio/assets/stock-logos";
 import {
-  findStarterStock,
   MAX_PORTFOLIO_NAME_LENGTH,
   starterStocks,
   type StockSymbol,
-} from "@/features/portfolio/lib/portfolio";
+} from "@/features/portfolio/lib/constants";
+import { findStarterStock } from "@/features/portfolio/lib/find-starter-stock";
+import { ConvexAuthGate } from "@/shared/components/convex-auth-gate";
 import { Button } from "@/shared/components/ui/button";
 import {
   Field,
@@ -23,7 +24,10 @@ import {
   FieldSet,
 } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
+import { cn } from "@/shared/lib/utils";
 import { api } from "../../../../convex/_generated/api";
+import { PortfolioLoading } from "./portfolio-loading";
+import { PortfolioUnauthenticated } from "./portfolio-unauthenticated";
 import { SelectedStockBadges } from "./selected-stock-badges";
 
 type Stock = (typeof starterStocks)[number];
@@ -47,23 +51,19 @@ const suggestedStocks = starterStocks.filter(({ symbol }) =>
 );
 
 export function DashboardPortfolio() {
-  const { isLoading, isAuthenticated } = useConvexAuth();
-  const portfolio = useQuery(
-    api.portfolios.getMine,
-    isAuthenticated ? {} : "skip",
+  return (
+    <ConvexAuthGate
+      loading={<PortfolioLoading />}
+      unauthenticated={<PortfolioUnauthenticated />}
+    >
+      <AuthenticatedPortfolio />
+    </ConvexAuthGate>
   );
+}
 
-  if (isLoading) return <PortfolioLoading />;
-  if (!isAuthenticated) {
-    return (
-      <p className="text-sm">
-        Your session has ended.{" "}
-        <Link href="/" className="underline underline-offset-4">
-          Sign in
-        </Link>
-      </p>
-    );
-  }
+function AuthenticatedPortfolio() {
+  const portfolio = useQuery(api.portfolios.getMine);
+
   if (portfolio === undefined) return <PortfolioLoading />;
   if (portfolio === null) return <FirstPortfolioForm />;
 
@@ -108,14 +108,6 @@ function StockIdentity({ stock }: { stock: Stock }) {
   );
 }
 
-function PortfolioLoading() {
-  return (
-    <p role="status" className="text-sm text-muted-foreground">
-      Loading portfolio…
-    </p>
-  );
-}
-
 function StockSelectionIcon({ selected }: { selected: boolean }) {
   const reducedMotion = useReducedMotion();
   const transition = {
@@ -126,11 +118,10 @@ function StockSelectionIcon({ selected }: { selected: boolean }) {
   return (
     <svg
       aria-hidden="true"
-      className={
-        selected
-          ? "size-4 shrink-0 text-foreground"
-          : "size-4 shrink-0 text-muted-foreground"
-      }
+      className={cn("size-4 shrink-0", {
+        "text-foreground": selected,
+        "text-muted-foreground": !selected,
+      })}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -160,12 +151,28 @@ function StockSelectionIcon({ selected }: { selected: boolean }) {
 function FirstPortfolioForm() {
   const nameId = useId();
   const searchId = useId();
-  const [name, setName] = useState("");
   const [search, setSearch] = useState("");
-  const [symbols, setSymbols] = useState<StockSymbol[]>([]);
-  const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const createFirst = useMutation(api.portfolios.createFirst);
+  const form = useForm({
+    defaultValues: { name: "", symbols: [] as StockSymbol[] },
+    onSubmit: async ({ value }) => {
+      if (!value.name.trim() || value.symbols.length === 0) return;
+
+      setError("");
+      try {
+        await createFirst(value);
+      } catch (error) {
+        setError(
+          error instanceof ConvexError && typeof error.data === "string"
+            ? error.data
+            : "Couldn’t create your portfolio. Please try again.",
+        );
+      }
+    },
+  });
+  const { name, symbols } = useStore(form.store, (state) => state.values);
+  const isSaving = useStore(form.store, (state) => state.isSubmitting);
 
   const searchTerm = search.trim().toLowerCase();
   const matchingStocks = suggestedStocks.filter(
@@ -176,30 +183,11 @@ function FirstPortfolioForm() {
   const canSubmit = name.trim().length > 0 && symbols.length > 0 && !isSaving;
 
   function toggleStock(symbol: StockSymbol) {
-    setSymbols((selected) =>
+    form.setFieldValue("symbols", (selected) =>
       selected.includes(symbol)
         ? selected.filter((value) => value !== symbol)
         : [...selected, symbol],
     );
-  }
-
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!canSubmit) return;
-
-    setError("");
-    setIsSaving(true);
-    try {
-      await createFirst({ name, symbols });
-    } catch (error) {
-      setError(
-        error instanceof ConvexError && typeof error.data === "string"
-          ? error.data
-          : "Couldn’t create your portfolio. Please try again.",
-      );
-    } finally {
-      setIsSaving(false);
-    }
   }
 
   return (
@@ -215,21 +203,29 @@ function FirstPortfolioForm() {
 
       <form
         className="grid gap-7 sm:gap-8"
-        onSubmit={(event) => void handleSubmit(event)}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (canSubmit && !form.state.isSubmitting) void form.handleSubmit();
+        }}
       >
         <Field className="max-w-sm">
           <FieldLabel htmlFor={nameId}>Portfolio name</FieldLabel>
-          <Input
-            id={nameId}
-            name="portfolioName"
-            placeholder="e.g. Long-term portfolio"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={MAX_PORTFOLIO_NAME_LENGTH}
-            className="h-10"
-            disabled={isSaving}
-            required
-          />
+          <form.Field name="name">
+            {(field) => (
+              <Input
+                id={nameId}
+                name={field.name}
+                placeholder="e.g. Long-term portfolio"
+                value={field.state.value}
+                onChange={(event) => field.handleChange(event.target.value)}
+                onBlur={field.handleBlur}
+                maxLength={MAX_PORTFOLIO_NAME_LENGTH}
+                className="h-10"
+                disabled={isSaving}
+                required
+              />
+            )}
+          </form.Field>
         </Field>
 
         <FieldSet className="min-w-0" disabled={isSaving}>
@@ -264,11 +260,9 @@ function FirstPortfolioForm() {
                   return (
                     <li
                       key={stock.symbol}
-                      className={
-                        !searchTerm && index >= 6
-                          ? "hidden sm:block"
-                          : undefined
-                      }
+                      className={cn(
+                        !searchTerm && index >= 6 && "hidden sm:block",
+                      )}
                     >
                       <label className="relative flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-lg px-2 hover:bg-muted/60 has-checked:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring">
                         <input

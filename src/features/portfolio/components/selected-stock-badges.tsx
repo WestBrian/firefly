@@ -23,7 +23,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
-import { findStarterStock, type StockSymbol } from "../lib/portfolio";
+import type { StockSymbol } from "../lib/constants";
+import { findStarterStock } from "../lib/find-starter-stock";
 
 const easeOut = [0.23, 1, 0.32, 1] as const;
 const stockExitFade = { duration: 0.16, ease: "linear" } as const;

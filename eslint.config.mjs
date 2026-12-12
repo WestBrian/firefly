@@ -40,6 +40,25 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    files: ["src/**/*.{jsx,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "JSXAttribute[name.name='className'] > JSXExpressionContainer > :matches(ConditionalExpression, LogicalExpression)",
+          message: "Use cn() to combine conditional class names.",
+        },
+        {
+          selector:
+            ":matches(Program:not(:has(ImportDeclaration[source.value='@tanstack/react-form'])) JSXOpeningElement[name.name='form'], JSXOpeningElement[name.name='form']:not(:has(JSXAttribute[name.name='onSubmit'] CallExpression[callee.type='MemberExpression'][callee.property.name='handleSubmit'])))",
+          message:
+            "Use TanStack Form and call form.handleSubmit() in the form's onSubmit handler.",
+        },
+      ],
+    },
+  },
+  {
     files: ["convex/**/*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}"],
     rules: {
       "no-restricted-syntax": [

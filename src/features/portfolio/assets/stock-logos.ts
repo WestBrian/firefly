@@ -1,5 +1,5 @@
 import type { StaticImageData } from "next/image";
-import type { starterStocks } from "../lib/portfolio";
+import type { starterStocks } from "../lib/constants";
 import apple from "./aapl.png";
 import amazon from "./amzn.png";
 import costco from "./cost.png";

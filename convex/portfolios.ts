@@ -1,10 +1,10 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import {
-  findStarterStock,
   MAX_PORTFOLIO_NAME_LENGTH,
   starterStocks,
-} from "../src/features/portfolio/lib/portfolio";
+} from "../src/features/portfolio/lib/constants";
+import { findStarterStock } from "../src/features/portfolio/lib/find-starter-stock";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 

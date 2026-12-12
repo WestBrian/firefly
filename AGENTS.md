@@ -34,9 +34,7 @@ For browser-based work, prefer your environment’s built-in browser when it is 
 
 ## UI components
 
-Before implementing a dropdown, dialog, or other standard UI control, check `src/shared/components/ui` for an existing component. If a component is missing, search the shadcn registry with the shadcn MCP.
-
-Preview a registry match with `npx shadcn add <component> --dry-run` to confirm it supports the style in `components.json`. Use the preview as the fallback when the MCP is unavailable. Install and compose the registry component when it fits the design and behavior. For example, use `DropdownMenu` for a list of actions that opens from a button. If a custom control is needed, explain what the registry options could not provide.
+Check `src/shared/components/ui` for an existing component first. If needed, search the shadcn MCP and look for components you can compose to get the required UI and behavior. If shadcn cannot meet those requirements, explain why before building a custom component.
 
 ## Agent login
 
