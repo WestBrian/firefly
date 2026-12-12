@@ -29,7 +29,6 @@ import {
   Field,
   FieldError,
   FieldLabel,
-  FieldLegend,
   FieldSet,
 } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
@@ -205,7 +204,7 @@ function FirstPortfolioForm() {
                   <Input
                     id={nameId}
                     name={field.name}
-                    placeholder="e.g. Long-term portfolio"
+                    placeholder="My first portfolio"
                     value={field.state.value}
                     onChange={(event) => field.handleChange(event.target.value)}
                     onBlur={field.handleBlur}
@@ -218,12 +217,13 @@ function FirstPortfolioForm() {
               </form.Field>
             </Field>
 
-            <FieldSet className="mt-3 min-w-0" disabled={isSaving}>
-              <FieldLegend>Choose stocks</FieldLegend>
+            <FieldSet
+              aria-label="Stocks"
+              className="mt-3 min-w-0"
+              disabled={isSaving}
+            >
               <Field>
-                <FieldLabel htmlFor={searchId} className="sr-only">
-                  Search stocks
-                </FieldLabel>
+                <FieldLabel htmlFor={searchId}>Choose stocks</FieldLabel>
                 <Input
                   id={searchId}
                   type="search"
@@ -241,50 +241,42 @@ function FirstPortfolioForm() {
                   }}
                 />
               </Field>
-              <div className="grid gap-2">
-                <h2 className="text-sm font-medium text-muted-foreground">
-                  {searchTerm ? "Search results" : "Suggested stocks"}
-                </h2>
-                {matchingStocks.length > 0 ? (
-                  <ul
-                    aria-label="Stock search results"
-                    className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3"
-                  >
-                    {matchingStocks.map((stock, index) => {
-                      const selected = symbols.includes(stock.symbol);
-                      return (
-                        <li
-                          key={stock.symbol}
-                          className={cn(
-                            !searchTerm &&
-                              index >= MOBILE_SUGGESTED_STOCK_LIMIT &&
-                              "hidden sm:block",
-                          )}
-                        >
-                          <label className="relative flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 hover:bg-muted/60 has-checked:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring">
-                            <input
-                              type="checkbox"
-                              aria-label={`${stock.symbol} ${stock.name}`}
-                              checked={selected}
-                              onChange={() => toggleStock(stock.symbol)}
-                              className="absolute inset-0 size-full cursor-pointer opacity-0"
-                            />
-                            <StockIdentity stock={stock} />
-                            <StockSelectionIcon selected={selected} />
-                          </label>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : (
-                  <p
-                    role="status"
-                    className="py-3 text-sm text-muted-foreground"
-                  >
-                    No matching stocks. Try another company or ticker.
-                  </p>
-                )}
-              </div>
+              {matchingStocks.length > 0 ? (
+                <ul
+                  aria-label="Stock search results"
+                  className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3"
+                >
+                  {matchingStocks.map((stock, index) => {
+                    const selected = symbols.includes(stock.symbol);
+                    return (
+                      <li
+                        key={stock.symbol}
+                        className={cn(
+                          !searchTerm &&
+                            index >= MOBILE_SUGGESTED_STOCK_LIMIT &&
+                            "hidden sm:block",
+                        )}
+                      >
+                        <label className="relative flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 hover:bg-muted/60 has-checked:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring">
+                          <input
+                            type="checkbox"
+                            aria-label={`${stock.symbol} ${stock.name}`}
+                            checked={selected}
+                            onChange={() => toggleStock(stock.symbol)}
+                            className="absolute inset-0 size-full cursor-pointer opacity-0"
+                          />
+                          <StockIdentity stock={stock} />
+                          <StockSelectionIcon selected={selected} />
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p role="status" className="py-3 text-sm text-muted-foreground">
+                  No matching stocks. Try another company or ticker.
+                </p>
+              )}
             </FieldSet>
 
             <div className="grid gap-3">

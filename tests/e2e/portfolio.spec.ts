@@ -29,7 +29,7 @@ test("first sign-in requires a named portfolio with at least one stock", async (
   await createVerifiedAccount(page, account);
 
   const name = page.getByLabel("Portfolio name", { exact: true });
-  const search = page.getByLabel("Search stocks", { exact: true });
+  const search = page.getByLabel("Choose stocks", { exact: true });
   const create = page.getByRole("button", {
     name: "Create portfolio",
     exact: true,
@@ -140,7 +140,7 @@ test("selected stocks that do not fit are counted on the same line", async ({
   const options = page
     .getByRole("list", { name: "Stock search results" })
     .getByRole("checkbox");
-  const search = page.getByLabel("Search stocks", { exact: true });
+  const search = page.getByLabel("Choose stocks", { exact: true });
   const walmart = page.getByRole("checkbox", { name: "WMT Walmart" });
   await expect(options).toHaveCount(6);
   await expect(walmart).toHaveCount(0);

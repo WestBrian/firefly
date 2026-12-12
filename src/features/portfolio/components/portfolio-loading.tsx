@@ -27,27 +27,23 @@ export function PortfolioLoading() {
                 <Skeleton className="h-4 w-24" />
                 <Skeleton className="h-10 w-full" />
               </div>
-              <div className="grid gap-2">
-                <Skeleton className="h-5 w-28" />
-                <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
-                  {suggestedStocks.map(({ symbol }, index) => (
-                    <div
-                      key={symbol}
-                      className={cn(
-                        "flex min-h-12 items-center gap-3 px-2",
-                        index >= MOBILE_SUGGESTED_STOCK_LIMIT &&
-                          "hidden sm:flex",
-                      )}
-                    >
-                      <Skeleton className="size-9 shrink-0" />
-                      <div className="grid flex-1 gap-1">
-                        <Skeleton className="h-4 w-24 max-w-full" />
-                        <Skeleton className="h-3 w-10" />
-                      </div>
-                      <Skeleton className="size-4 shrink-0" />
+              <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+                {suggestedStocks.map(({ symbol }, index) => (
+                  <div
+                    key={symbol}
+                    className={cn(
+                      "flex min-h-12 items-center gap-3 px-2",
+                      index >= MOBILE_SUGGESTED_STOCK_LIMIT && "hidden sm:flex",
+                    )}
+                  >
+                    <Skeleton className="size-9 shrink-0" />
+                    <div className="grid flex-1 gap-1">
+                      <Skeleton className="h-4 w-24 max-w-full" />
+                      <Skeleton className="h-3 w-10" />
                     </div>
-                  ))}
-                </div>
+                    <Skeleton className="size-4 shrink-0" />
+                  </div>
+                ))}
               </div>
             </div>
             <div className="grid gap-3">
