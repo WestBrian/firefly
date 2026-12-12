@@ -1,18 +1,17 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { getOneFrom } from "convex-helpers/server/relationships";
 import { ConvexError, v } from "convex/values";
 import {
   MAX_PORTFOLIO_NAME_LENGTH,
   starterStocks,
 } from "../src/features/portfolio/lib/constants";
 import { findStarterStock } from "../src/features/portfolio/lib/find-starter-stock";
+import type { PortfolioErrorData } from "../src/features/portfolio/lib/portfolio-error-data";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 
 function getPortfolio(ctx: QueryCtx, ownerId: Id<"users">) {
-  return ctx.db
-    .query("portfolios")
-    .withIndex("by_ownerId", (q) => q.eq("ownerId", ownerId))
-    .unique();
+  return getOneFrom(ctx.db, "portfolios", "by_ownerId", ownerId);
 }
 
 export const getMine = query({
@@ -37,27 +36,34 @@ export const createFirst = mutation({
   returns: v.id("portfolios"),
   handler: async (ctx, args) => {
     const ownerId = await getAuthUserId(ctx);
-    if (!ownerId) throw new ConvexError("Sign in to create a portfolio.");
+    if (!ownerId) {
+      throw new ConvexError<PortfolioErrorData>({ code: "UNAUTHENTICATED" });
+    }
 
     const existing = await getPortfolio(ctx, ownerId);
     if (existing) return existing._id;
 
     const name = args.name.trim();
     if (name.length === 0 || name.length > MAX_PORTFOLIO_NAME_LENGTH) {
-      throw new ConvexError(
-        `Enter a portfolio name with 1 to ${MAX_PORTFOLIO_NAME_LENGTH} characters.`,
-      );
+      throw new ConvexError<PortfolioErrorData>({
+        code: "INVALID_PORTFOLIO_NAME",
+        maxLength: MAX_PORTFOLIO_NAME_LENGTH,
+      });
     }
 
     const symbols = [...new Set(args.symbols)];
     if (symbols.length === 0) {
-      throw new ConvexError("Select at least one stock.");
+      throw new ConvexError<PortfolioErrorData>({
+        code: "PORTFOLIO_STOCK_REQUIRED",
+      });
     }
     if (
       symbols.length > starterStocks.length ||
       symbols.some((symbol) => !findStarterStock(symbol))
     ) {
-      throw new ConvexError("Select stocks from the starter catalog.");
+      throw new ConvexError<PortfolioErrorData>({
+        code: "INVALID_PORTFOLIO_STOCK",
+      });
     }
 
     return await ctx.db.insert("portfolios", { ownerId, name, symbols });

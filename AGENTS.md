@@ -34,7 +34,7 @@ For browser-based work, prefer your environment’s built-in browser when it is 
 
 ## UI components
 
-Check `src/shared/components/ui` for an existing component first. If needed, search the shadcn MCP and look for components you can compose to get the required UI and behavior. If shadcn cannot meet those requirements, explain why before building a custom component.
+Check `src/shared/components/ui` for an existing component first. If needed, search the shadcn MCP for components you can compose to meet the requirements. If those options fall short, build a custom component without asking for approval and explain why shadcn did not fit.
 
 ## Agent login
 

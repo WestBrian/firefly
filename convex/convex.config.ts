@@ -5,17 +5,10 @@ import authPassword from "@convex-dev/auth/components/password/convex.config.js"
 import authUsername from "@convex-dev/auth/components/username/convex.config.js";
 import resend from "@convex-dev/resend/convex.config.js";
 import { defineApp } from "convex/server";
-import { v } from "convex/values";
+import { convexEnvSchema } from "./env.schema.mts";
 
 const app = defineApp({
-  env: {
-    PASSKEY_RP_ID: v.optional(v.string()),
-    PASSKEY_ORIGIN: v.optional(v.string()),
-    SITE_URL: v.string(),
-    RESEND_KEY: v.string(),
-    SENDER_EMAIL: v.string(),
-    SENDER_NAME: v.string(),
-  },
+  env: convexEnvSchema,
 });
 
 app.use(auth);

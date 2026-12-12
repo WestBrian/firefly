@@ -1,10 +1,25 @@
 import { expect, test } from "@playwright/test";
+import { ConvexHttpClient } from "convex/browser";
+import { api } from "../../convex/_generated/api";
 import {
   createVerifiedAccount,
   newEmailAccount,
   signOut,
   submitEmailSignIn,
 } from "./fixtures/auth";
+
+test("creating a portfolio without a session returns a structured error", async () => {
+  const url = process.env.NEXT_PUBLIC_CONVEX_URL;
+  if (!url) throw new Error("Run the suite with npm run test:e2e.");
+
+  const client = new ConvexHttpClient(url);
+  await expect(
+    client.mutation(api.portfolios.createFirst, {
+      name: "Long-term portfolio",
+      symbols: ["AAPL"],
+    }),
+  ).rejects.toMatchObject({ data: { code: "UNAUTHENTICATED" } });
+});
 
 test("first sign-in requires a named portfolio with at least one stock", async ({
   page,

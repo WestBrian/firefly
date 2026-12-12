@@ -4,6 +4,7 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import tseslint from "typescript-eslint";
 import envExample from "./eslint/env-example.mts";
+import libraryFiles from "./eslint/library-files.mts";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -12,7 +13,10 @@ const eslintConfig = defineConfig([
     files: [".env.example"],
     plugins: { "env-example": envExample },
     processor: "env-example/dotenv",
-    rules: { "env-example/layout": "error" },
+    rules: {
+      "env-example/layout": "error",
+      "env-example/declared-keys": "error",
+    },
   },
   {
     files: ["src/**/*.{ts,tsx,mts}"],
@@ -38,6 +42,29 @@ const eslintConfig = defineConfig([
         },
       ],
     },
+  },
+  {
+    files: ["src/**/*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}"],
+    ignores: ["src/shared/components/convex-auth-gate.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "convex/react",
+              importNames: ["useConvexAuth"],
+              message: "Use ConvexAuthGate for loading and signed-out UI.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/**/lib/**/*.{js,jsx,ts,tsx,mts}"],
+    plugins: { "library-files": libraryFiles },
+    rules: { "library-files/one-export": "error" },
   },
   {
     files: ["src/**/*.{jsx,tsx}"],

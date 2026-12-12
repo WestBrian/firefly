@@ -9,9 +9,7 @@ import {
   Stream,
 } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-
-const required = ["SITE_URL", "RESEND_KEY", "SENDER_EMAIL", "SENDER_NAME"];
-const optional = ["PASSKEY_RP_ID", "PASSKEY_ORIGIN"];
+import { convexEnvSchema } from "../convex/env.schema.mts";
 
 class SetupError extends Data.TaggedError("SetupError")<{
   message: string;
@@ -121,13 +119,15 @@ const program = Effect.gen(function* () {
   );
   const configured = new Set(output.split(/\r?\n/));
   const settings = new Map<string, string>();
-  for (const name of [...required, ...optional]) {
+  const missing: string[] = [];
+  for (const [name, validator] of Object.entries(convexEnvSchema)) {
     const entry = yield* config.load([name]);
-    if (entry?.value) settings.set(name, entry.value);
+    if (entry?.value) {
+      settings.set(name, entry.value);
+    } else if (validator.isOptional === "required" && !configured.has(name)) {
+      missing.push(name);
+    }
   }
-  const missing = required.filter(
-    (name) => !settings.has(name) && !configured.has(name),
-  );
   if (missing.length > 0) {
     return yield* new SetupError({
       message: missing

@@ -3,7 +3,6 @@
 import { IconArrowRight } from "@tabler/icons-react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery } from "convex/react";
-import { ConvexError } from "convex/values";
 import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { useId, useState } from "react";
@@ -14,6 +13,7 @@ import {
   type StockSymbol,
 } from "@/features/portfolio/lib/constants";
 import { findStarterStock } from "@/features/portfolio/lib/find-starter-stock";
+import { portfolioErrorMessage } from "@/features/portfolio/lib/portfolio-error-message";
 import { ConvexAuthGate } from "@/shared/components/convex-auth-gate";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -163,11 +163,7 @@ function FirstPortfolioForm() {
       try {
         await createFirst(value);
       } catch (error) {
-        setError(
-          error instanceof ConvexError && typeof error.data === "string"
-            ? error.data
-            : "Couldn’t create your portfolio. Please try again.",
-        );
+        setError(portfolioErrorMessage(error));
       }
     },
   });

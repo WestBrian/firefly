@@ -1,0 +1,76 @@
+import type { ESLint, Rule } from "eslint";
+
+const libraryFiles = {
+  rules: {
+    "one-export": {
+      meta: {
+        type: "suggestion",
+        schema: [],
+        messages: {
+          oneExport: "Put each runtime export in its own library file.",
+          constants: "Export only constants and types from constants files.",
+          wildcard: "Export the library value explicitly for this file.",
+        },
+      },
+      create(context) {
+        const isConstants = /(?:^|[/\\])constants\.[cm]?[jt]sx?$/u.test(
+          context.filename,
+        );
+        let exportCount = 0;
+
+        function checkExports(node: Rule.Node, count = 1) {
+          exportCount += count;
+          if (count > 0 && exportCount > 1) {
+            context.report({ node, messageId: "oneExport" });
+          }
+        }
+
+        return {
+          ExportNamedDeclaration(node) {
+            if ("exportKind" in node && node.exportKind === "type") return;
+
+            const declaration = node.declaration;
+            if (isConstants) {
+              if (
+                declaration?.type !== "VariableDeclaration" ||
+                declaration.kind !== "const" ||
+                declaration.declarations.some(
+                  ({ init }) =>
+                    init?.type === "ArrowFunctionExpression" ||
+                    init?.type === "FunctionExpression",
+                )
+              ) {
+                context.report({ node, messageId: "constants" });
+              }
+              return;
+            }
+
+            if (declaration?.type === "VariableDeclaration") {
+              checkExports(node, declaration.declarations.length);
+            } else if (declaration) {
+              checkExports(node);
+            } else {
+              const values = node.specifiers.filter(
+                (specifier) =>
+                  !(
+                    "exportKind" in specifier && specifier.exportKind === "type"
+                  ),
+              );
+              checkExports(node, values.length);
+            }
+          },
+          ExportDefaultDeclaration(node) {
+            if (isConstants) context.report({ node, messageId: "constants" });
+            else checkExports(node);
+          },
+          ExportAllDeclaration(node) {
+            if ("exportKind" in node && node.exportKind === "type") return;
+            context.report({ node, messageId: "wildcard" });
+          },
+        };
+      },
+    } satisfies Rule.RuleModule,
+  },
+} satisfies ESLint.Plugin;
+
+export default libraryFiles;
