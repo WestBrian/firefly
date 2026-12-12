@@ -10,6 +10,7 @@ import { stockLogos } from "@/features/portfolio/assets/stock-logos";
 import {
   MAX_PORTFOLIO_NAME_LENGTH,
   MOBILE_SUGGESTED_STOCK_LIMIT,
+  starterStocks,
   suggestedStocks,
 } from "@/features/portfolio/constants";
 import { findStarterStock } from "@/features/portfolio/lib/find-starter-stock";
@@ -152,11 +153,13 @@ function FirstPortfolioForm() {
   const isSaving = useStore(form.store, (state) => state.isSubmitting);
 
   const searchTerm = search.trim().toLowerCase();
-  const matchingStocks = suggestedStocks.filter(
-    (stock) =>
-      stock.symbol.toLowerCase().includes(searchTerm) ||
-      stock.name.toLowerCase().includes(searchTerm),
-  );
+  const matchingStocks = searchTerm
+    ? starterStocks.filter(
+        (stock) =>
+          stock.symbol.toLowerCase().includes(searchTerm) ||
+          stock.name.toLowerCase().includes(searchTerm),
+      )
+    : suggestedStocks;
   const canSubmit = name.trim().length > 0 && symbols.length > 0 && !isSaving;
 
   function toggleStock(symbol: StockSymbol) {

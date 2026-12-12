@@ -144,6 +144,10 @@ test("selected stocks that do not fit are counted on the same line", async ({
   const walmart = page.getByRole("checkbox", { name: "WMT Walmart" });
   await expect(options).toHaveCount(6);
   await expect(walmart).toHaveCount(0);
+  await search.fill("Visa");
+  await expect(
+    page.getByRole("checkbox", { name: "V Visa", exact: true }),
+  ).toBeVisible();
   await search.fill("WMT");
   await expect(walmart).toBeVisible();
   await search.clear();

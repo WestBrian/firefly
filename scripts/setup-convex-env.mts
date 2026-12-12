@@ -30,6 +30,44 @@ const dotenv = (path: string) =>
     ),
   );
 
+const loopbackUrl = /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):\d+\/?$/u;
+
+const verifyLocalDeployment = (envFile: string, developmentEnvFile: string) =>
+  Effect.gen(function* () {
+    const selected = yield* dotenv(envFile);
+    const deployment = yield* selected.load(["CONVEX_DEPLOYMENT"]);
+    if (!deployment?.value || !/^local:[\w-]+$/u.test(deployment.value)) {
+      return yield* new SetupError({
+        message:
+          "Convex did not leave a local deployment selected in .env.local. Check CONVEX_DEPLOYMENT for an export prefix or duplicate assignments.",
+      });
+    }
+
+    const development = yield* dotenv(developmentEnvFile);
+    const overrides = ConfigProvider.fromEnv({
+      preserveEmptyStrings: true,
+    }).pipe(ConfigProvider.orElse(development));
+    for (const name of [
+      "NEXT_PUBLIC_CONVEX_URL",
+      "NEXT_PUBLIC_CONVEX_SITE_URL",
+    ]) {
+      const local = yield* selected.load([name]);
+      const localUrl = URL.parse(local?.value ?? "");
+      if (!localUrl || !loopbackUrl.test(localUrl.href)) {
+        return yield* new SetupError({
+          message: `Expected a local ${name} in .env.local after selecting the local deployment.`,
+        });
+      }
+
+      const override = yield* overrides.load([name]);
+      if (override && URL.parse(override.value ?? "")?.href !== localUrl.href) {
+        return yield* new SetupError({
+          message: `Remove the conflicting ${name} from your shell or .env.development.local before running dev:local.`,
+        });
+      }
+    }
+  });
+
 const runConvex = (
   cwd: string,
   args: string[],
@@ -81,7 +119,8 @@ const program = Effect.gen(function* () {
   const path = yield* Path.Path;
   const root = yield* path.fromFileUrl(new URL("../", import.meta.url));
   const exported = ConfigProvider.fromEnv({ preserveEmptyStrings: true });
-  const localEnv = yield* dotenv(path.join(root, ".env.local"));
+  const envFile = path.join(root, ".env.local");
+  const localEnv = yield* dotenv(envFile);
   const config = exported.pipe(ConfigProvider.orElse(localEnv));
   const deployment = startLocal ? ["--deployment", "local"] : [];
 
@@ -110,6 +149,10 @@ const program = Effect.gen(function* () {
     yield* runConvex(root, ["deployment", "select", "local"], {
       detached: false,
     });
+    yield* verifyLocalDeployment(
+      envFile,
+      path.join(root, ".env.development.local"),
+    );
   }
 
   const output = yield* runConvex(
@@ -145,7 +188,15 @@ const program = Effect.gen(function* () {
     });
   }
 
-  if (startLocal) yield* runConvex(root, ["dev", "--start", "next dev"]);
+  if (startLocal) {
+    yield* runConvex(root, [
+      "dev",
+      "--env-file",
+      envFile,
+      "--start",
+      "next dev",
+    ]);
+  }
 }).pipe(
   Effect.tapErrorTag("SetupError", (error) => Console.error(error.message)),
   Effect.provide(NodeServices.layer),
