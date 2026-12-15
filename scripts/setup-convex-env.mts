@@ -214,7 +214,7 @@ const program = Effect.gen(function* () {
       "--env-file",
       envFile,
       "--start",
-      "node scripts/setup-convex-env.mts --verify-local && next dev",
+      "node scripts/setup-convex-env.mts --verify-local && npm run seed:stocks -- --env-file .env.local && next dev",
     ]);
   }
 }).pipe(

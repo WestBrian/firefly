@@ -82,7 +82,7 @@ export function StockPicker({
   const loadMoreRef = useRef<HTMLButtonElement>(null);
   const [search, setSearch] = useState("");
   const searchTerm = search.trim();
-  const { stocks, status, hasMore, loadMore, isLoadingMore } =
+  const { stocks, isLoading, hasMore, loadMore, isLoadingMore } =
     useStockSearch(searchTerm);
   const matchingStocks = searchTerm ? stocks : suggestedStocks;
   const showMore = Boolean(searchTerm) && (hasMore || isLoadingMore);
@@ -274,16 +274,14 @@ export function StockPicker({
               )
             )}
           </ul>
-        ) : status === "loading" ? (
+        ) : isLoading ? (
           <div role="status">
             <span className="sr-only">Searching stocks…</span>
             <StockGridSkeleton />
           </div>
         ) : (
           <p role="status" className="py-2 text-sm text-muted-foreground">
-            {status === "unavailable"
-              ? "Stock search is unavailable. Clear your search to see suggested stocks."
-              : "No matching stocks. Try a ticker or the beginning of a company name."}
+            No matching stocks. Try a ticker or the beginning of a company name.
           </p>
         )}
         <div

@@ -264,6 +264,14 @@ const program = Effect.gen(function* () {
   yield* waitFor("deployed auth functions", convex, probeAuth);
 
   yield* run(
+    "Stock catalog setup",
+    nodeCommand(convexCli, ["run", "stockSync:sync", "--env-file", envFile], {
+      cwd: project,
+      env: childEnv,
+    }),
+  );
+
+  yield* run(
     "Playwright",
     nodeCommand(playwrightCli, ["test", ...process.argv.slice(2)], {
       cwd: root,

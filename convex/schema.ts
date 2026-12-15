@@ -7,11 +7,6 @@ export default defineSchema({
   stockSync: defineTable({
     latestVersion: v.number(),
     activeVersion: v.optional(v.number()),
-    refresh: v.union(
-      v.object({ status: v.literal("running") }),
-      v.object({ status: v.literal("complete") }),
-      v.object({ status: v.literal("failed"), retryAfter: v.number() }),
-    ),
   }),
   stocks: defineTable({
     ...stockFields.fields,

@@ -11,7 +11,7 @@ import { findStarterStock } from "../src/features/stock-search/lib/find-starter-
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { stockFields } from "./schema";
-import { getCatalog } from "./stockSync";
+import { getActiveVersion } from "./stockSync";
 
 function getPortfolio(ctx: QueryCtx, ownerId: Id<"users">) {
   return getOneFrom(ctx.db, "portfolios", "by_ownerId", ownerId);
@@ -69,13 +69,13 @@ export const createFirst = mutation({
       });
     }
 
-    const { version } = await getCatalog(ctx);
+    const version = await getActiveVersion(ctx);
     const stocks = await Promise.all(
       symbols.map(async (symbol) => {
         const starter = findStarterStock(symbol);
         if (starter) return starter;
         const stock =
-          version === null
+          version === undefined
             ? null
             : await ctx.db
                 .query("stocks")
