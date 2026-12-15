@@ -194,7 +194,7 @@ function FirstPortfolioForm() {
           </CardTitle>
           <CardDescription>
             <span className="block text-balance">
-              Choose at least one stock to track. A portfolio name is optional.
+              Keep the stocks you want to follow together on your dashboard.
             </span>
           </CardDescription>
         </CardHeader>
@@ -209,7 +209,9 @@ function FirstPortfolioForm() {
             }}
           >
             <Field>
-              <FieldLabel htmlFor={nameId}>Portfolio name</FieldLabel>
+              <FieldLabel htmlFor={nameId}>
+                Portfolio name (optional)
+              </FieldLabel>
               <form.Field name="name">
                 {(field) => (
                   <Input
@@ -237,12 +239,7 @@ function FirstPortfolioForm() {
                 Select at least one stock.
               </span>
               <Field>
-                <FieldLabel htmlFor={searchId}>
-                  Choose stocks{" "}
-                  <span aria-hidden="true" className="text-destructive">
-                    *
-                  </span>
-                </FieldLabel>
+                <FieldLabel htmlFor={searchId}>Choose stocks</FieldLabel>
                 <InputGroup className="h-10">
                   <InputGroupInput
                     id={searchId}

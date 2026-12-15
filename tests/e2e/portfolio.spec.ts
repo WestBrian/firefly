@@ -28,7 +28,7 @@ test("first sign-in requires a stock and accepts a custom or default portfolio n
   const account = newEmailAccount();
   await createVerifiedAccount(page, account);
 
-  const name = page.getByLabel("Portfolio name", { exact: true });
+  const name = page.getByLabel("Portfolio name (optional)", { exact: true });
   const search = page.getByRole("searchbox", {
     name: "Choose stocks",
     exact: true,
