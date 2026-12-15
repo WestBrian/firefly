@@ -1,6 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
-import type { Stock } from "../src/features/portfolio/types";
+import type { Stock } from "../src/features/portfolio-onboarding/types";
 import { internal } from "./_generated/api";
 import {
   internalAction,

@@ -6,7 +6,7 @@ import { useMutation, useQuery } from "convex/react";
 import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { stockLogos } from "@/features/portfolio/assets/stock-logos";
+import { stockLogos } from "@/features/portfolio-onboarding/assets/stock-logos";
 import {
   DEFAULT_PORTFOLIO_NAME,
   MAX_PORTFOLIO_NAME_LENGTH,
@@ -14,11 +14,14 @@ import {
   MOBILE_SUGGESTED_STOCK_LIMIT,
   starterStocks,
   suggestedStocks,
-} from "@/features/portfolio/constants";
-import { findStarterStock } from "@/features/portfolio/lib/find-starter-stock";
-import { portfolioErrorMessage } from "@/features/portfolio/lib/portfolio-error-message";
-import { searchStocks } from "@/features/portfolio/lib/search-stocks";
-import type { CatalogStock, Stock } from "@/features/portfolio/types";
+} from "@/features/portfolio-onboarding/constants";
+import { findStarterStock } from "@/features/portfolio-onboarding/lib/find-starter-stock";
+import { portfolioErrorMessage } from "@/features/portfolio-onboarding/lib/portfolio-error-message";
+import { searchStocks } from "@/features/portfolio-onboarding/lib/search-stocks";
+import type {
+  CatalogStock,
+  Stock,
+} from "@/features/portfolio-onboarding/types";
 import { ConvexAuthGate } from "@/shared/components/convex-auth-gate";
 import { Button } from "@/shared/components/ui/button";
 import {

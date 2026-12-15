@@ -5,9 +5,9 @@ import {
   DEFAULT_PORTFOLIO_NAME,
   MAX_PORTFOLIO_NAME_LENGTH,
   MAX_PORTFOLIO_STOCKS,
-} from "../src/features/portfolio/constants";
-import { findStarterStock } from "../src/features/portfolio/lib/find-starter-stock";
-import type { PortfolioErrorData } from "../src/features/portfolio/lib/portfolio-error-data";
+} from "../src/features/portfolio-onboarding/constants";
+import { findStarterStock } from "../src/features/portfolio-onboarding/lib/find-starter-stock";
+import type { PortfolioErrorData } from "../src/features/portfolio-onboarding/lib/portfolio-error-data";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { stockFields } from "./schema";
