@@ -42,10 +42,11 @@ test("first sign-in requires a stock and accepts a custom or default portfolio n
   await name.fill("  Long-term portfolio  ");
   await expect(create).toBeDisabled();
   await search.fill("Apple");
+  const appleStock = page.getByRole("checkbox", { name: "AAPL Apple" });
+  await expect(appleStock).toBeVisible();
   const createTop = () =>
     create.evaluate((button) => button.getBoundingClientRect().top + scrollY);
   const beforeSelection = await createTop();
-  const appleStock = page.getByRole("checkbox", { name: "AAPL Apple" });
   const appleRow = page.locator("label").filter({ has: appleStock });
   const appleIconPath = appleRow.locator("svg path").first();
   await appleIconPath.evaluate((path) => {
@@ -144,11 +145,18 @@ test("search finds stocks outside the suggestions and saves them across reloads"
   const results = page.getByRole("list", { name: "Stock search results" });
   const options = results.getByRole("checkbox");
 
+  await search.fill("B1");
+  await expect(options).toHaveCount(12);
+  await expect(options.first()).toHaveAccessibleName(/^B1 /);
+  await search.fill("Berkshire Hath");
+  await expect(results.getByRole("checkbox", { name: /^BRK\./ })).toHaveCount(
+    2,
+  );
   await search.fill("apple inc");
   await expect(
     results.getByRole("checkbox", { name: "AAPL Apple", exact: true }),
   ).toBeVisible();
-  await search.fill("  advanced micro  ");
+  await search.fill("  advanced mic  ");
   const amd = results.getByRole("checkbox", { name: /AMD Advanced Micro/ });
   await amd.check();
   await search.fill("brk.b");
@@ -177,7 +185,7 @@ test("search finds stocks outside the suggestions and saves them across reloads"
   await expect(page.getByText(/Berkshire Hathaway/i)).toBeVisible();
 });
 
-test("portfolio creation rejects symbols outside the active catalog", async ({
+test("stock search limits results and portfolio creation validates the same catalog", async ({
   page,
 }) => {
   const url = process.env.NEXT_PUBLIC_CONVEX_URL;
@@ -185,6 +193,9 @@ test("portfolio creation rejects symbols outside the active catalog", async ({
   const account = newEmailAccount();
   await createVerifiedAccount(page, account);
   const client = new ConvexHttpClient(url);
+  await expect(
+    client.query(api.stocks.search, { term: "AMD" }),
+  ).resolves.toMatchObject({ stocks: [] });
   const session = await client.mutation(
     api.auth.signInWithEmailPassword,
     account,
@@ -193,6 +204,16 @@ test("portfolio creation rejects symbols outside the active catalog", async ({
   client.setAuth(session.tokens.accessToken);
   await page.getByRole("searchbox").fill("AMD");
   await expect(page.getByRole("checkbox", { name: /^AMD / })).toBeVisible();
+  const search = (term: string) => client.query(api.stocks.search, { term });
+  const { stocks } = await search("test comp");
+  expect(stocks).toHaveLength(12);
+  expect(new Set(stocks.map((stock) => stock.symbol)).size).toBe(12);
+  expect(Object.keys(stocks[0]).sort()).toEqual(["name", "symbol"]);
+  expect((await search("  ")).stocks).toEqual([]);
+  expect((await search("brk.")).stocks.map((stock) => stock.symbol)).toEqual(
+    expect.arrayContaining(["BRK.A", "BRK.B"]),
+  );
+  expect((await search("amd")).stocks[0].symbol).toBe("AMD");
   for (const symbol of ["INVALID!", "OLD", "BTC/USD"]) {
     await expect(
       client.mutation(api.portfolios.createFirst, { symbols: ["AMD", symbol] }),

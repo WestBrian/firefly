@@ -1,7 +1,10 @@
 import { Card, CardContent, CardHeader } from "@/shared/components/ui/card";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
-import { MOBILE_SUGGESTED_STOCK_LIMIT, suggestedStocks } from "../constants";
+import {
+  MOBILE_SUGGESTED_STOCK_LIMIT,
+  suggestedStocks,
+} from "@/features/stock-search/constants";
 
 export function PortfolioLoading() {
   return (

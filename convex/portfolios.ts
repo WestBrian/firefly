@@ -6,11 +6,12 @@ import {
   MAX_PORTFOLIO_NAME_LENGTH,
   MAX_PORTFOLIO_STOCKS,
 } from "../src/features/portfolio-onboarding/constants";
-import { findStarterStock } from "../src/features/portfolio-onboarding/lib/find-starter-stock";
 import type { PortfolioErrorData } from "../src/features/portfolio-onboarding/lib/portfolio-error-data";
+import { findStarterStock } from "../src/features/stock-search/lib/find-starter-stock";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { stockFields } from "./schema";
+import { getCatalog } from "./stockSync";
 
 function getPortfolio(ctx: QueryCtx, ownerId: Id<"users">) {
   return getOneFrom(ctx.db, "portfolios", "by_ownerId", ownerId);
@@ -77,21 +78,26 @@ export const createFirst = mutation({
       });
     }
 
+    const { version } = await getCatalog(ctx);
     const stocks = await Promise.all(
       symbols.map(async (symbol) => {
         const starter = findStarterStock(symbol);
         if (starter) return starter;
-        const page = await ctx.db
-          .query("stockPages")
-          .withIndex("by_firstSymbol", (q) => q.lte("firstSymbol", symbol))
-          .order("desc")
-          .first();
-        const stock = page?.stocks.find((item) => item.symbol === symbol);
-        if (!stock)
+        const stock =
+          version === null
+            ? null
+            : await ctx.db
+                .query("stocks")
+                .withIndex("by_version_and_symbol", (q) =>
+                  q.eq("version", version).eq("symbol", symbol),
+                )
+                .unique();
+        if (!stock) {
           throw new ConvexError<PortfolioErrorData>({
             code: "INVALID_PORTFOLIO_STOCK",
           });
-        return stock;
+        }
+        return { symbol: stock.symbol, name: stock.name };
       }),
     );
 

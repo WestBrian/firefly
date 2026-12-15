@@ -10,9 +10,11 @@
 
 import type * as alpaca from "../alpaca.js";
 import type * as auth from "../auth.js";
+import type * as crons from "../crons.js";
 import type * as portfolios from "../portfolios.js";
 import type * as seed from "../seed.js";
-import type * as stockCatalog from "../stockCatalog.js";
+import type * as stockSync from "../stockSync.js";
+import type * as stocks from "../stocks.js";
 import type * as users from "../users.js";
 
 import type {
@@ -24,9 +26,11 @@ import type {
 declare const fullApi: ApiFromModules<{
   alpaca: typeof alpaca;
   auth: typeof auth;
+  crons: typeof crons;
   portfolios: typeof portfolios;
   seed: typeof seed;
-  stockCatalog: typeof stockCatalog;
+  stockSync: typeof stockSync;
+  stocks: typeof stocks;
   users: typeof users;
 }>;
 
