@@ -1,6 +1,6 @@
 import { Alpaca } from "@alpacahq/alpaca-trade-api/rest";
 
-export function getAlpaca() {
+export function getAlpacaData() {
   const equities = [
     { symbol: "AMDL", name: "Daily AMD Bull ETF" },
     { symbol: "AMD", name: "Advanced Micro Devices, Inc. Common Stock" },
@@ -28,10 +28,11 @@ export function getAlpaca() {
     },
     { symbol: "BTC/USD", name: "Bitcoin", class: "crypto", status: "active" },
   ];
-  return new Alpaca({
+  const client = new Alpaca({
     keyId: "test",
     secret: "test",
     paper: true,
     fetchApi: async () => Response.json(assets),
   });
+  return { assets: client.trading.assets, marketData: client.marketData };
 }

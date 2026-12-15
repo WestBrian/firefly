@@ -10,7 +10,7 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
-import { getAlpaca } from "./alpaca";
+import { getAlpacaData } from "./alpaca";
 import { stockFields } from "./schema";
 
 const BATCH_SIZE = 512;
@@ -87,9 +87,9 @@ export const refreshDaily = internalMutation({
 });
 
 async function fetchActiveEquities() {
-  const alpaca = getAlpaca();
+  const alpaca = getAlpacaData();
   if (!alpaca) return [];
-  const assets = await alpaca.trading.assets.getV2Assets({
+  const assets = await alpaca.assets.getV2Assets({
     status: "active",
     assetClass: "us_equity",
   });
