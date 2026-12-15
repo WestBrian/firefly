@@ -1,6 +1,6 @@
 "use client";
 
-import { IconArrowRight } from "@tabler/icons-react";
+import { IconArrowRight, IconSearch } from "@tabler/icons-react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery } from "convex/react";
 import { motion, useReducedMotion } from "motion/react";
@@ -8,6 +8,7 @@ import Image from "next/image";
 import { useId, useState } from "react";
 import { stockLogos } from "@/features/portfolio/assets/stock-logos";
 import {
+  DEFAULT_PORTFOLIO_NAME,
   MAX_PORTFOLIO_NAME_LENGTH,
   MOBILE_SUGGESTED_STOCK_LIMIT,
   starterStocks,
@@ -32,6 +33,11 @@ import {
   FieldSet,
 } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/shared/components/ui/input-group";
 import { cn } from "@/shared/lib/utils";
 import { api } from "../../../../convex/_generated/api";
 import { PortfolioLoading } from "./portfolio-loading";
@@ -139,13 +145,14 @@ function StockSelectionIcon({ selected }: { selected: boolean }) {
 function FirstPortfolioForm() {
   const nameId = useId();
   const searchId = useId();
+  const stockRequirementId = useId();
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const createFirst = useMutation(api.portfolios.createFirst);
   const form = useForm({
     defaultValues: { name: "", symbols: [] as StockSymbol[] },
     onSubmit: async ({ value }) => {
-      if (!value.name.trim() || value.symbols.length === 0) return;
+      if (value.symbols.length === 0) return;
 
       setError("");
       try {
@@ -155,7 +162,7 @@ function FirstPortfolioForm() {
       }
     },
   });
-  const { name, symbols } = useStore(form.store, (state) => state.values);
+  const symbols = useStore(form.store, (state) => state.values.symbols);
   const isSaving = useStore(form.store, (state) => state.isSubmitting);
 
   const searchTerm = search.trim().toLowerCase();
@@ -166,7 +173,7 @@ function FirstPortfolioForm() {
           stock.name.toLowerCase().includes(searchTerm),
       )
     : suggestedStocks;
-  const canSubmit = name.trim().length > 0 && symbols.length > 0 && !isSaving;
+  const canSubmit = symbols.length > 0 && !isSaving;
 
   function toggleStock(symbol: StockSymbol) {
     form.setFieldValue("symbols", (selected) =>
@@ -181,10 +188,14 @@ function FirstPortfolioForm() {
       <div className="grid gap-6">
         <CardHeader>
           <CardTitle role="heading" aria-level={1}>
-            Create your first portfolio
+            <span className="block text-balance">
+              Create your first portfolio
+            </span>
           </CardTitle>
           <CardDescription>
-            Give it a name and choose at least one stock to track.
+            <span className="block text-balance">
+              Choose at least one stock to track. A portfolio name is optional.
+            </span>
           </CardDescription>
         </CardHeader>
 
@@ -204,14 +215,13 @@ function FirstPortfolioForm() {
                   <Input
                     id={nameId}
                     name={field.name}
-                    placeholder="My first portfolio"
+                    placeholder={DEFAULT_PORTFOLIO_NAME}
                     value={field.state.value}
                     onChange={(event) => field.handleChange(event.target.value)}
                     onBlur={field.handleBlur}
                     maxLength={MAX_PORTFOLIO_NAME_LENGTH}
                     className="h-10"
                     disabled={isSaving}
-                    required
                   />
                 )}
               </form.Field>
@@ -219,27 +229,40 @@ function FirstPortfolioForm() {
 
             <FieldSet
               aria-label="Stocks"
+              aria-describedby={stockRequirementId}
               className="mt-3 min-w-0"
               disabled={isSaving}
             >
+              <span id={stockRequirementId} className="sr-only">
+                Select at least one stock.
+              </span>
               <Field>
-                <FieldLabel htmlFor={searchId}>Choose stocks</FieldLabel>
-                <Input
-                  id={searchId}
-                  type="search"
-                  placeholder="Search by company or ticker"
-                  value={search}
-                  className="h-10"
-                  onChange={(event) => setSearch(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (
-                      event.key === "Enter" &&
-                      !event.nativeEvent.isComposing
-                    ) {
-                      event.preventDefault();
-                    }
-                  }}
-                />
+                <FieldLabel htmlFor={searchId}>
+                  Choose stocks{" "}
+                  <span aria-hidden="true" className="text-destructive">
+                    *
+                  </span>
+                </FieldLabel>
+                <InputGroup className="h-10">
+                  <InputGroupInput
+                    id={searchId}
+                    type="search"
+                    placeholder="Search by company or ticker"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (
+                        event.key === "Enter" &&
+                        !event.nativeEvent.isComposing
+                      ) {
+                        event.preventDefault();
+                      }
+                    }}
+                  />
+                  <InputGroupAddon>
+                    <IconSearch aria-hidden="true" />
+                  </InputGroupAddon>
+                </InputGroup>
               </Field>
               {matchingStocks.length > 0 ? (
                 <ul
@@ -257,7 +280,7 @@ function FirstPortfolioForm() {
                             "hidden sm:block",
                         )}
                       >
-                        <label className="relative flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 hover:bg-muted/60 has-checked:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring">
+                        <label className="relative flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 hover:bg-muted/60 has-checked:bg-muted has-checked:hover:bg-input has-focus-visible:ring-2 has-focus-visible:ring-ring">
                           <input
                             type="checkbox"
                             aria-label={`${stock.symbol} ${stock.name}`}

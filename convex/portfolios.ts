@@ -2,6 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { getOneFrom } from "convex-helpers/server/relationships";
 import { ConvexError, v } from "convex/values";
 import {
+  DEFAULT_PORTFOLIO_NAME,
   MAX_PORTFOLIO_NAME_LENGTH,
   starterStocks,
 } from "../src/features/portfolio/constants";
@@ -32,7 +33,7 @@ export const getMine = query({
 });
 
 export const createFirst = mutation({
-  args: { name: v.string(), symbols: v.array(v.string()) },
+  args: { name: v.optional(v.string()), symbols: v.array(v.string()) },
   returns: v.id("portfolios"),
   handler: async (ctx, args) => {
     const ownerId = await getAuthUserId(ctx);
@@ -43,8 +44,8 @@ export const createFirst = mutation({
     const existing = await getPortfolio(ctx, ownerId);
     if (existing) return existing._id;
 
-    const name = args.name.trim();
-    if (name.length === 0 || name.length > MAX_PORTFOLIO_NAME_LENGTH) {
+    const name = args.name?.trim() || DEFAULT_PORTFOLIO_NAME;
+    if (name.length > MAX_PORTFOLIO_NAME_LENGTH) {
       throw new ConvexError<PortfolioErrorData>({
         code: "INVALID_PORTFOLIO_NAME",
         maxLength: MAX_PORTFOLIO_NAME_LENGTH,

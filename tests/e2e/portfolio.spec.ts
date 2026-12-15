@@ -21,7 +21,7 @@ test("creating a portfolio without a session returns a structured error", async 
   ).rejects.toMatchObject({ data: { code: "UNAUTHENTICATED" } });
 });
 
-test("first sign-in requires a named portfolio with at least one stock", async ({
+test("first sign-in requires a stock and accepts a custom or default portfolio name", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -29,7 +29,10 @@ test("first sign-in requires a named portfolio with at least one stock", async (
   await createVerifiedAccount(page, account);
 
   const name = page.getByLabel("Portfolio name", { exact: true });
-  const search = page.getByLabel("Choose stocks", { exact: true });
+  const search = page.getByRole("searchbox", {
+    name: "Choose stocks",
+    exact: true,
+  });
   const create = page.getByRole("button", {
     name: "Create portfolio",
     exact: true,
@@ -43,11 +46,8 @@ test("first sign-in requires a named portfolio with at least one stock", async (
     create.evaluate((button) => button.getBoundingClientRect().top + scrollY);
   const beforeSelection = await createTop();
   const appleStock = page.getByRole("checkbox", { name: "AAPL Apple" });
-  const appleIconPath = page
-    .locator("label")
-    .filter({ has: appleStock })
-    .locator("svg path")
-    .first();
+  const appleRow = page.locator("label").filter({ has: appleStock });
+  const appleIconPath = appleRow.locator("svg path").first();
   await appleIconPath.evaluate((path) => {
     const shapes = new Set<string | null>();
     const observer = new MutationObserver(() => {
@@ -65,8 +65,14 @@ test("first sign-in requires a named portfolio with at least one stock", async (
     page.getByRole("button", { name: "Remove AAPL", exact: true }),
   ).toBeVisible();
   expect(await createTop()).toBe(beforeSelection);
+  await page.mouse.move(0, 0);
+  const rowBackground = () =>
+    appleRow.evaluate((row) => getComputedStyle(row).backgroundColor);
+  const selectedBackground = await rowBackground();
+  await appleRow.hover();
+  await expect.poll(rowBackground).not.toBe(selectedBackground);
   await name.fill("   ");
-  await expect(create).toBeDisabled();
+  await expect(create).toBeEnabled();
   await name.fill("  Long-term portfolio  ");
   await expect(create).toBeEnabled();
 
@@ -118,8 +124,15 @@ test("first sign-in requires a named portfolio with at least one stock", async (
 
   await signOut(page);
   await createVerifiedAccount(page, newEmailAccount());
-  await expect(name).toBeVisible();
+  await expect(name).toHaveValue("");
+  await expect(name).toHaveAttribute("placeholder", "My First Portfolio");
   await expect(portfolio).toHaveCount(0);
+  await expect(create).toBeDisabled();
+  await appleStock.check();
+  await create.click();
+  await expect(
+    page.getByRole("heading", { name: "My First Portfolio", exact: true }),
+  ).toBeVisible();
 });
 
 test("selected stocks that do not fit are counted on the same line", async ({
@@ -140,7 +153,10 @@ test("selected stocks that do not fit are counted on the same line", async ({
   const options = page
     .getByRole("list", { name: "Stock search results" })
     .getByRole("checkbox");
-  const search = page.getByLabel("Choose stocks", { exact: true });
+  const search = page.getByRole("searchbox", {
+    name: "Choose stocks",
+    exact: true,
+  });
   const walmart = page.getByRole("checkbox", { name: "WMT Walmart" });
   await expect(options).toHaveCount(6);
   await expect(walmart).toHaveCount(0);

@@ -8,7 +8,7 @@ export function portfolioErrorMessage(error: unknown) {
     case "UNAUTHENTICATED":
       return "Sign in to create a portfolio.";
     case "INVALID_PORTFOLIO_NAME":
-      return `Enter a portfolio name with 1 to ${data.maxLength} characters.`;
+      return `Use ${data.maxLength} characters or fewer for the portfolio name.`;
     case "PORTFOLIO_STOCK_REQUIRED":
       return "Select at least one stock.";
     case "INVALID_PORTFOLIO_STOCK":
