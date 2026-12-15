@@ -1,4 +1,2 @@
-import type { starterStocks } from "./constants";
-
-export type Stock = (typeof starterStocks)[number];
-export type StockSymbol = Stock["symbol"];
+export type Stock = { symbol: string; name: string };
+export type CatalogStock = Stock & { officialName?: string };

@@ -23,8 +23,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
-import type { StockSymbol } from "../types";
-import { findStarterStock } from "../lib/find-starter-stock";
+import type { Stock } from "../types";
 
 const easeOut = [0.23, 1, 0.32, 1] as const;
 const stockExitFade = { duration: 0.16, ease: "linear" } as const;
@@ -36,12 +35,14 @@ const badgeTransition: Transition = {
 
 export function SelectedStockBadges({
   symbols,
+  catalog,
   isDisabled,
   onRemove,
 }: {
-  symbols: readonly StockSymbol[];
+  symbols: readonly string[];
+  catalog: ReadonlyMap<string, Stock>;
   isDisabled: boolean;
-  onRemove: (symbol: StockSymbol) => void;
+  onRemove: (symbol: string) => void;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
   const measuringListRef = useRef<HTMLUListElement>(null);
@@ -146,6 +147,7 @@ export function SelectedStockBadges({
               <AnimatedBadge key="overflow">
                 <HiddenStockMenu
                   symbols={hiddenSymbols}
+                  catalog={catalog}
                   isDisabled={isDisabled}
                   onRemove={onRemove}
                 />
@@ -160,12 +162,14 @@ export function SelectedStockBadges({
 
 function HiddenStockMenu({
   symbols,
+  catalog,
   isDisabled,
   onRemove,
 }: {
-  symbols: readonly StockSymbol[];
+  symbols: readonly string[];
+  catalog: ReadonlyMap<string, Stock>;
   isDisabled: boolean;
-  onRemove: (symbol: StockSymbol) => void;
+  onRemove: (symbol: string) => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const isPresent = useIsPresent();
@@ -247,7 +251,7 @@ function HiddenStockMenu({
         shouldCloseOnSelect={false}
       >
         {symbols.map((symbol) => {
-          const name = findStarterStock(symbol)?.name ?? symbol;
+          const name = catalog.get(symbol)?.name ?? symbol;
           return (
             <DropdownMenuItem
               key={symbol}

@@ -8,6 +8,7 @@ export const portfolioErrorData = z.discriminatedUnion("code", [
   }),
   z.object({ code: z.literal("PORTFOLIO_STOCK_REQUIRED") }),
   z.object({ code: z.literal("INVALID_PORTFOLIO_STOCK") }),
+  z.object({ code: z.literal("TOO_MANY_PORTFOLIO_STOCKS") }),
 ]);
 
 export type PortfolioErrorData = z.infer<typeof portfolioErrorData>;

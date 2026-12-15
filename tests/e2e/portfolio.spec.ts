@@ -135,6 +135,72 @@ test("first sign-in requires a stock and accepts a custom or default portfolio n
   ).toBeVisible();
 });
 
+test("search finds stocks outside the suggestions and saves them across reloads", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await createVerifiedAccount(page, newEmailAccount());
+  const search = page.getByRole("searchbox", { name: "Choose stocks" });
+  const results = page.getByRole("list", { name: "Stock search results" });
+  const options = results.getByRole("checkbox");
+
+  await search.fill("apple inc");
+  await expect(
+    results.getByRole("checkbox", { name: "AAPL Apple", exact: true }),
+  ).toBeVisible();
+  await search.fill("  advanced micro  ");
+  const amd = results.getByRole("checkbox", { name: /AMD Advanced Micro/ });
+  await amd.check();
+  await search.fill("brk.b");
+  await expect(options.first()).toHaveAccessibleName(/BRK\.B Berkshire/i);
+  await search.press("ArrowDown");
+  await expect(options.first()).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(options.first()).toBeChecked();
+  await search.fill("does-not-exist");
+  await expect(page.getByText(/No matching stocks/)).toBeVisible();
+  await search.fill("amd");
+  await expect(options.first()).toBeChecked();
+  await expect(amd).toBeChecked();
+  await search.clear();
+  await expect(options).toHaveCount(6);
+  await expect(page.getByRole("button", { name: "Remove AMD" })).toBeVisible();
+  await page.getByRole("button", { name: "Create portfolio" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Tracked stocks" }),
+  ).toBeVisible();
+  await page.reload();
+  for (const symbol of ["AMD", "BRK.B"]) {
+    await expect(page.getByText(symbol, { exact: true })).toBeVisible();
+  }
+  await expect(page.getByText(/Advanced Micro Devices/)).toBeVisible();
+  await expect(page.getByText(/Berkshire Hathaway/i)).toBeVisible();
+});
+
+test("portfolio creation rejects symbols outside the active catalog", async ({
+  page,
+}) => {
+  const url = process.env.NEXT_PUBLIC_CONVEX_URL;
+  if (!url) throw new Error("Run the suite with npm run test:e2e.");
+  const account = newEmailAccount();
+  await createVerifiedAccount(page, account);
+  const client = new ConvexHttpClient(url);
+  const session = await client.mutation(
+    api.auth.signInWithEmailPassword,
+    account,
+  );
+  if (session.status !== "complete") throw new Error("Sign-in failed");
+  client.setAuth(session.tokens.accessToken);
+  await page.getByRole("searchbox").fill("AMD");
+  await expect(page.getByRole("checkbox", { name: /^AMD / })).toBeVisible();
+  for (const symbol of ["INVALID!", "OLD", "BTC/USD"]) {
+    await expect(
+      client.mutation(api.portfolios.createFirst, { symbols: ["AMD", symbol] }),
+    ).rejects.toMatchObject({ data: { code: "INVALID_PORTFOLIO_STOCK" } });
+  }
+  await expect(client.query(api.portfolios.getMine, {})).resolves.toBeNull();
+});
+
 test("selected stocks that do not fit are counted on the same line", async ({
   page,
 }) => {

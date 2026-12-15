@@ -8,9 +8,11 @@
  * @module
  */
 
+import type * as alpaca from "../alpaca.js";
 import type * as auth from "../auth.js";
 import type * as portfolios from "../portfolios.js";
 import type * as seed from "../seed.js";
+import type * as stockCatalog from "../stockCatalog.js";
 import type * as users from "../users.js";
 
 import type {
@@ -20,9 +22,11 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  alpaca: typeof alpaca;
   auth: typeof auth;
   portfolios: typeof portfolios;
   seed: typeof seed;
+  stockCatalog: typeof stockCatalog;
   users: typeof users;
 }>;
 

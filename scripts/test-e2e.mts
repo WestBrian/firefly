@@ -120,6 +120,10 @@ const prepareProject = Effect.fnUntraced(function* (
     path.join(root, "tests/e2e/fixtures/resend"),
     path.join(project, "convex/resend"),
   );
+  yield* fs.writeFileString(
+    path.join(project, "convex/alpaca.ts"),
+    yield* fs.readFileString(path.join(root, "tests/e2e/fixtures/alpaca.ts")),
+  );
   const configPath = path.join(project, "convex/convex.config.ts");
   const config = yield* fs.readFileString(configPath);
   const withTestSender = config.replace(
