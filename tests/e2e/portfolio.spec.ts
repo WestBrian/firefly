@@ -146,8 +146,7 @@ test("search finds stocks outside the suggestions and saves them across reloads"
   const options = results.getByRole("checkbox");
 
   await search.fill("B1");
-  await expect(options).toHaveCount(12);
-  await expect(options.first()).toHaveAccessibleName(/^B1 /);
+  await expect(results.getByRole("checkbox", { name: /^B1/ })).toHaveCount(12);
   await search.fill("Berkshire Hath");
   await expect(results.getByRole("checkbox", { name: /^BRK\./ })).toHaveCount(
     2,
@@ -158,17 +157,16 @@ test("search finds stocks outside the suggestions and saves them across reloads"
   ).toBeVisible();
   await search.fill("  advanced mic  ");
   const amd = results.getByRole("checkbox", { name: /AMD Advanced Micro/ });
-  await amd.check();
-  await search.fill("brk.b");
-  await expect(options.first()).toHaveAccessibleName(/BRK\.B Berkshire/i);
+  await expect(amd).toBeVisible();
   await search.press("ArrowDown");
-  await expect(options.first()).toBeFocused();
+  await expect(amd).toBeFocused();
   await page.keyboard.press("Space");
-  await expect(options.first()).toBeChecked();
+  await expect(amd).toBeChecked();
+  await search.fill("brk.b");
+  await results.getByRole("checkbox", { name: /^BRK\.B Berkshire/i }).check();
   await search.fill("does-not-exist");
   await expect(page.getByText(/No matching stocks/)).toBeVisible();
   await search.fill("amd");
-  await expect(options.first()).toBeChecked();
   await expect(amd).toBeChecked();
   await search.clear();
   await expect(options).toHaveCount(6);
@@ -205,6 +203,8 @@ test("search replaces suggestions in a fixed grid and scrolls through more match
   await expect.poll(columns).toBe(3);
 
   await input.fill("vidia");
+  await expect(page.getByText(/No matching stocks/)).toBeVisible();
+  await input.fill("NVDA");
   const nvidia = grid.getByRole("checkbox", { name: "NVDA NVIDIA" });
   await expect(options).toHaveCount(1);
   await nvidia.check();
@@ -234,7 +234,7 @@ test("search replaces suggestions in a fixed grid and scrolls through more match
   await scroll();
   await expect(options.nth(12)).toBeVisible();
   expect(await height()).toBe(mobile);
-  await input.fill("opif");
+  await input.fill("shopi");
   await expect(options.first()).toHaveAccessibleName(/^SHOP Shopify/);
   expect(await grid.evaluate((list) => list.scrollTop)).toBe(0);
   expect(await height()).toBe(mobile);
@@ -293,17 +293,12 @@ test("stock search pages results and portfolio creation validates the same catal
   const account = newEmailAccount();
   await createVerifiedAccount(page, account);
   const client = new ConvexHttpClient(url);
-  const search = (
-    term: string,
-    source: "ticker" | "company" = "company",
-    cursor: string | null = null,
-  ) =>
+  const search = (term: string, cursor: string | null = null) =>
     client.query(api.stocks.search, {
       term,
-      source,
       paginationOpts: { numItems: 12, cursor },
     });
-  await expect(search("AMD", "ticker")).resolves.toMatchObject({ page: [] });
+  await expect(search("AMD")).resolves.toMatchObject({ page: [] });
   const session = await client.mutation(
     api.auth.signInWithEmailPassword,
     account,
@@ -315,23 +310,22 @@ test("stock search pages results and portfolio creation validates the same catal
   const first = await search("test comp");
   expect(first.page).toHaveLength(12);
   expect(first.isDone).toBe(false);
-  const next = await search("test comp", "company", first.continueCursor);
+  const next = await search("test comp", first.continueCursor);
   expect(
     new Set([...first.page, ...next.page].map((stock) => stock.symbol)).size,
   ).toBe(24);
   expect(Object.keys(first.page[0]).sort()).toEqual(["name", "symbol"]);
   expect((await search("  ")).page).toEqual([]);
-  for (const term of ["nvid", "VIDIA"]) {
+  for (const term of ["nvid", "NVDA"]) {
     expect((await search(term)).page).toContainEqual({
       symbol: "NVDA",
       name: "NVIDIA",
     });
   }
-  expect((await search("opif")).page[0].symbol).toBe("SHOP");
-  expect(
-    (await search("brk.", "ticker")).page.map((stock) => stock.symbol),
-  ).toEqual(expect.arrayContaining(["BRK.A", "BRK.B"]));
-  expect((await search("amd", "ticker")).page[0].symbol).toBe("AMD");
+  expect((await search("vidia")).page).toEqual([]);
+  expect((await search("brk.")).page.map((stock) => stock.symbol)).toEqual(
+    expect.arrayContaining(["BRK.A", "BRK.B"]),
+  );
   for (const symbol of ["INVALID!", "OLD", "BTC/USD"]) {
     await expect(
       client.mutation(api.portfolios.createFirst, { symbols: ["AMD", symbol] }),

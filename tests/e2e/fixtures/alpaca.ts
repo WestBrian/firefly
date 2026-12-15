@@ -7,6 +7,9 @@ export function getAlpacaData() {
     { symbol: "BRK.A", name: "Berkshire Hathaway Class A" },
     { symbol: "BRK.B", name: "Berkshire Hathaway Class B" },
     { symbol: "AAPL", name: "Apple Inc. Common Stock" },
+    { symbol: "MSFT", name: "Microsoft Corporation Common Stock" },
+    { symbol: "V", name: "Visa Inc. Class A Common Stock" },
+    { symbol: "WMT", name: "Walmart Inc. Common Stock" },
     { symbol: "NVDA", name: "NVIDIA Corporation Common Stock" },
     { symbol: "SHOP", name: "Shopify Inc. Class A Subordinate Voting Shares" },
     ...Array.from({ length: 1000 }, (_, index) => ({

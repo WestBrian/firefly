@@ -282,8 +282,8 @@ export function StockPicker({
         ) : (
           <p role="status" className="py-2 text-sm text-muted-foreground">
             {status === "unavailable"
-              ? "Stock search is limited right now. Clear your search to see suggested stocks."
-              : "No matching stocks. Try another company or ticker."}
+              ? "Stock search is unavailable. Clear your search to see suggested stocks."
+              : "No matching stocks. Try a ticker or the beginning of a company name."}
           </p>
         )}
         <div
