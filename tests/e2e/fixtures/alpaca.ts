@@ -7,6 +7,8 @@ export function getAlpaca() {
     { symbol: "BRK.A", name: "Berkshire Hathaway Class A" },
     { symbol: "BRK.B", name: "Berkshire Hathaway Class B" },
     { symbol: "AAPL", name: "Apple Inc. Common Stock" },
+    { symbol: "NVDA", name: "NVIDIA Corporation Common Stock" },
+    { symbol: "SHOP", name: "Shopify Inc. Class A Subordinate Voting Shares" },
     ...Array.from({ length: 1000 }, (_, index) => ({
       symbol: `B${index}`,
       name: `Test company ${index}`,

@@ -6,7 +6,9 @@ export const stockFields = v.object({ symbol: v.string(), name: v.string() });
 export default defineSchema({
   stockSync: defineTable({
     latestVersion: v.number(),
+    latestSearchTextVersion: v.optional(v.number()),
     activeVersion: v.optional(v.number()),
+    activeSearchTextVersion: v.optional(v.number()),
     refresh: v.union(
       v.object({ status: v.literal("running") }),
       v.object({ status: v.literal("complete") }),

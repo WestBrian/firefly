@@ -1,104 +1,96 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
+import {
+  paginationOptsValidator,
+  paginationResultValidator,
+} from "convex/server";
 import { v } from "convex/values";
-import { starterStocks } from "../src/features/stock-search/constants";
 import { findStarterStock } from "../src/features/stock-search/lib/find-starter-stock";
-import type { Stock } from "../src/features/stock-search/types";
 import { query } from "./_generated/server";
 import { stockFields } from "./schema";
 import { getCatalog } from "./stockSync";
 
-const RESULT_LIMIT = 12;
-const COMPANY_SLOTS = 3;
-const TEXT_CANDIDATE_LIMIT = RESULT_LIMIT * 3;
 const utf8 = new TextEncoder();
+const empty = { page: [], isDone: true, continueCursor: "" };
 
 function searchWords(text: string): string[] {
   return text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
-function matchesName(name: string, terms: string[]) {
-  const words = searchWords(name);
-  // Convex can match any query word. Require every word and allow a partial final word.
-  return terms.every((term, index) =>
-    index === terms.length - 1
-      ? words.some((word) => word.startsWith(term))
-      : words.includes(term),
-  );
-}
-
-function uniqueBySymbol(stocks: Stock[]) {
-  return [...new Map(stocks.map((stock) => [stock.symbol, stock])).values()];
-}
+export const catalog = query({
+  args: {},
+  returns: v.union(
+    v.literal("ready"),
+    v.literal("loading"),
+    v.literal("unavailable"),
+  ),
+  handler: async (ctx) => {
+    if (!(await getAuthUserId(ctx))) return "unavailable" as const;
+    return (await getCatalog(ctx)).status;
+  },
+});
 
 export const search = query({
-  args: { term: v.string() },
-  returns: v.object({
-    status: v.union(
-      v.literal("ready"),
-      v.literal("loading"),
-      v.literal("unavailable"),
-    ),
-    stocks: v.array(stockFields),
-  }),
-  handler: async (ctx, args) => {
-    if (!(await getAuthUserId(ctx))) {
-      return { status: "unavailable" as const, stocks: [] };
+  args: {
+    term: v.string(),
+    source: v.union(v.literal("ticker"), v.literal("company")),
+    paginationOpts: paginationOptsValidator,
+  },
+  returns: paginationResultValidator(stockFields),
+  handler: async (ctx, { term, source, paginationOpts }) => {
+    if (!(await getAuthUserId(ctx))) return empty;
+    const { version } = await getCatalog(ctx);
+    const text = term.trim();
+    if (
+      version === null ||
+      !text ||
+      text.length > 96 ||
+      paginationOpts.numItems > 12
+    ) {
+      return empty;
     }
 
-    const { version, status } = await getCatalog(ctx);
-    const term = args.term.trim();
-    if (!term || term.length > 96) return { status, stocks: [] };
+    const symbol = text.toUpperCase();
+    const terms = searchWords(text);
+    if (
+      source === "company" &&
+      (!terms.length ||
+        terms.length > 16 ||
+        terms.some((word) => utf8.encode(word).length > 32))
+    ) {
+      return empty;
+    }
 
-    const terms = searchWords(term);
-    const symbol = term.toUpperCase();
-    const tickerPrefix = /^[A-Z0-9][A-Z0-9./-]*$/.test(symbol);
-    const canSearchNames =
-      terms.length > 0 &&
-      terms.length <= 16 &&
-      terms.every((word) => utf8.encode(word).length <= 32);
-
-    const [tickerRows, companyRows] = await Promise.all([
-      version !== null && tickerPrefix
-        ? ctx.db
-            .query("stocks")
+    const stocks = ctx.db.query("stocks");
+    const result =
+      source === "ticker"
+        ? await stocks
             .withIndex("by_version_and_symbol", (q) =>
               q
                 .eq("version", version)
                 .gte("symbol", symbol)
                 .lt("symbol", symbol + "\uffff"),
             )
-            .take(RESULT_LIMIT)
-        : [],
-      version !== null && canSearchNames
-        ? ctx.db
-            .query("stocks")
+            .paginate(paginationOpts)
+        : await stocks
             .withSearchIndex("search_stocks", (q) =>
               q.search("searchText", terms.join(" ")).eq("version", version),
             )
-            .take(TEXT_CANDIDATE_LIMIT)
-        : [],
-    ]);
+            .paginate(paginationOpts);
 
-    const tickerMatches = uniqueBySymbol([
-      ...tickerRows,
-      ...starterStocks.filter(
-        (stock) => tickerPrefix && stock.symbol.startsWith(symbol),
-      ),
-    ]).sort((a, b) => (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0));
-    const tickerSymbols = new Set(tickerMatches.map((stock) => stock.symbol));
-    const companyMatches = uniqueBySymbol([
-      ...starterStocks.filter(
-        (stock) => canSearchNames && matchesName(stock.name, terms),
-      ),
-      ...companyRows.filter((stock) => matchesName(stock.searchText, terms)),
-    ]).filter((stock) => !tickerSymbols.has(stock.symbol));
-
-    const tickerLimit =
-      RESULT_LIMIT - Math.min(COMPANY_SLOTS, companyMatches.length);
     return {
-      status,
-      stocks: [...tickerMatches.slice(0, tickerLimit), ...companyMatches]
-        .slice(0, RESULT_LIMIT)
+      ...result,
+      page: result.page
+        .filter((stock) => {
+          if (source === "ticker") return true;
+          const words = searchWords(stock.searchText);
+          return terms.every((term, index) =>
+            words.some((word) =>
+              index === terms.length - 1
+                ? word.startsWith(term)
+                : word === term,
+            ),
+          );
+        })
         .map(
           ({ symbol, name }) => findStarterStock(symbol) ?? { symbol, name },
         ),
