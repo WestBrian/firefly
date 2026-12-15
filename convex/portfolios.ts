@@ -23,7 +23,6 @@ export const getMine = query({
     v.null(),
     v.object({
       name: v.string(),
-      symbols: v.array(v.string()),
       stocks: v.array(stockFields),
     }),
   ),
@@ -33,15 +32,7 @@ export const getMine = query({
 
     const portfolio = await getPortfolio(ctx, ownerId);
     return portfolio
-      ? {
-          name: portfolio.name,
-          symbols: portfolio.symbols,
-          stocks:
-            portfolio.stocks ??
-            portfolio.symbols.map(
-              (symbol) => findStarterStock(symbol) ?? { symbol, name: symbol },
-            ),
-        }
+      ? { name: portfolio.name, stocks: portfolio.stocks }
       : null;
   },
 });
@@ -104,7 +95,6 @@ export const createFirst = mutation({
     return await ctx.db.insert("portfolios", {
       ownerId,
       name,
-      symbols,
       stocks,
     });
   },

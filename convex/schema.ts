@@ -29,7 +29,6 @@ export default defineSchema({
   portfolios: defineTable({
     ownerId: v.id("users"),
     name: v.string(),
-    stocks: v.optional(v.array(stockFields)),
-    symbols: v.array(v.string()),
+    stocks: v.array(stockFields),
   }).index("by_ownerId", ["ownerId"]),
 });

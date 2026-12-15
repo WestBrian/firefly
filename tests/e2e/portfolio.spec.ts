@@ -338,6 +338,17 @@ test("stock search pages results and portfolio creation validates the same catal
     ).rejects.toMatchObject({ data: { code: "INVALID_PORTFOLIO_STOCK" } });
   }
   await expect(client.query(api.portfolios.getMine, {})).resolves.toBeNull();
+  await client.mutation(api.portfolios.createFirst, {
+    name: "Watchlist",
+    symbols: ["NVDA", "BRK.B", "NVDA"],
+  });
+  await expect(client.query(api.portfolios.getMine, {})).resolves.toEqual({
+    name: "Watchlist",
+    stocks: [
+      { symbol: "NVDA", name: "NVIDIA" },
+      { symbol: "BRK.B", name: "Berkshire Hathaway Class B" },
+    ],
+  });
 });
 
 test("selected stocks that do not fit are counted on the same line", async ({
