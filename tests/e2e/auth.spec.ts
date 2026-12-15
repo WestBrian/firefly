@@ -39,7 +39,7 @@ test("passkey registration and sign-in protect the dashboard across sessions", a
   await submitPasskey(page, username);
   await expectDashboard(page);
   await expect(
-    page.getByLabel("Portfolio name", { exact: true }),
+    page.getByLabel("Portfolio name (optional)", { exact: true }),
   ).toBeVisible();
   const rpId = new URL(page.url()).hostname;
   const [registered] = await context.credentials.get({ rpId });
