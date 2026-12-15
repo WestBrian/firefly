@@ -289,12 +289,12 @@ export function StockPicker({
         <div
           aria-hidden="true"
           data-slot="scroll-fade-top"
-          className="pointer-events-none absolute inset-x-0 top-0 h-6 mask-b-from-0% mask-b-to-100% bg-card/80 opacity-0 backdrop-blur-xs transition-opacity duration-150 peer-data-scroll-up:opacity-100 motion-reduce:transition-none"
+          className="pointer-events-none absolute inset-x-0 top-0 h-6 mask-b-from-0% mask-b-to-100% border-t border-border/80 bg-card/80 opacity-0 backdrop-blur-xs transition-opacity duration-150 peer-data-scroll-up:opacity-100 motion-reduce:transition-none"
         />
         <div
           aria-hidden="true"
           data-slot="scroll-fade-bottom"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-6 mask-t-from-0% mask-t-to-100% bg-card/80 opacity-0 backdrop-blur-xs transition-opacity duration-150 peer-data-scroll-down:opacity-100 motion-reduce:transition-none"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-6 mask-t-from-0% mask-t-to-100% border-b border-border/80 bg-card/80 opacity-0 backdrop-blur-xs transition-opacity duration-150 peer-data-scroll-down:opacity-100 motion-reduce:transition-none"
         />
       </div>
     </FieldSet>

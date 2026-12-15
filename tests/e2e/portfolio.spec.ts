@@ -240,7 +240,7 @@ test("search replaces suggestions in a fixed grid and scrolls through more match
   expect(await height()).toBe(mobile);
 });
 
-test("search shows a skeleton and fades only the edges with more results", async ({
+test("search shows a skeleton and bordered fades only at edges with more results", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -269,6 +269,7 @@ test("search shows a skeleton and fades only the edges with more results", async
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(bottom).toHaveCSS("opacity", "1");
+  await expect(bottom).toHaveCSS("border-width", "0px 0px 1px");
   await expect(top).toHaveCSS("opacity", "0");
   await grid.evaluate((list) =>
     list.scrollTo(0, (list.scrollHeight - list.clientHeight) / 2),
@@ -278,6 +279,7 @@ test("search shows a skeleton and fades only the edges with more results", async
   await grid.evaluate((list) => list.scrollTo(0, list.scrollHeight));
   await expect(bottom).toHaveCSS("opacity", "0");
   await expect(top).toHaveCSS("opacity", "1");
+  await expect(top).toHaveCSS("border-width", "1px 0px 0px");
   await input.clear();
   await expect(top).toHaveCSS("opacity", "0");
   await expect(bottom).toHaveCSS("opacity", "0");
