@@ -4,5 +4,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 npm ci
-./scripts/setup-convex-env.sh
+npx convex init
+node scripts/setup-convex-env.mts
 npx convex dev --once --start 'node scripts/seed-test-user.mts'

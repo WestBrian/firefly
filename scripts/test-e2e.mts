@@ -6,6 +6,7 @@ import {
 import { ConvexHttpClient } from "convex/browser";
 import convexPackage from "convex/package.json" with { type: "json" };
 import { makeFunctionReference } from "convex/server";
+import type { ObjectType } from "convex/values";
 import {
   Cause,
   Config,
@@ -19,6 +20,7 @@ import {
 } from "effect";
 import { NetAddress } from "effect/net";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import type { convexEnvSchema } from "../convex/env.schema.mts";
 
 class TestRunnerError extends Schema.TaggedError<TestRunnerError>()(
   "TestRunnerError",
@@ -208,10 +210,18 @@ const program = Effect.gen(function* () {
   const deployment = `anonymous:anonymous-${path.basename(project)}`;
   const envFile = path.join(project, ".env.local");
   const settingsFile = path.join(project, ".env.e2e");
+  const testSettings = {
+    SITE_URL: appUrl,
+    RESEND_KEY: "re_local_test",
+    SENDER_EMAIL: "auth@example.test",
+    SENDER_NAME: "Firefly Test",
+  } satisfies ObjectType<typeof convexEnvSchema>;
   yield* Effect.uninterruptible(
     fs.writeFileString(
       settingsFile,
-      `SITE_URL=${appUrl}\nRESEND_KEY=re_local_test\nSENDER_EMAIL=auth@example.test\nSENDER_NAME=Firefly Test\n`,
+      Object.entries(testSettings)
+        .map(([name, value]) => `${name}=${value}\n`)
+        .join(""),
     ),
   );
 

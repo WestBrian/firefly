@@ -1,8 +1,19 @@
 import type { ESLint, Rule } from "eslint";
+import { convexEnvSchema } from "../convex/env.schema.mts";
+import { publicEnvSchema } from "../src/public-env-schema.mts";
 
 const linePrefix = "// env ";
 const lineBreak = /\r\n|[\n\r\u2028\u2029]/u;
 const assignment = /^([a-zA-Z_][a-zA-Z0-9_]*)\s*=/u;
+const expectedKeys = new Set([
+  ...Object.keys(publicEnvSchema),
+  ...Object.keys(convexEnvSchema),
+  // Convex CLI output and Alpaca credentials are documented in the template.
+  "NEXT_PUBLIC_CONVEX_SITE_URL",
+  "CONVEX_DEPLOYMENT",
+  "ALPACA_KEY",
+  "ALPACA_SECRET",
+]);
 const messages = {
   sectionComment: "Start each section with a nonempty # comment.",
   sectionSpacing: "Use exactly one blank line between sections.",
@@ -29,6 +40,44 @@ const envExample = {
     },
   },
   rules: {
+    "declared-keys": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          missing: "Document {{key}} in .env.example.",
+          unknown: "{{key}} has no environment declaration.",
+          duplicate: "{{key}} is already documented in .env.example.",
+        },
+      },
+      create(context) {
+        return {
+          Program(node) {
+            const seen = new Set<string>();
+            for (const [index, line] of context.sourceCode.lines.entries()) {
+              const key = assignment.exec(
+                line.slice(linePrefix.length).trim(),
+              )?.[1];
+              if (!key) continue;
+
+              const loc = { line: index + 1, column: 0 };
+              if (seen.has(key)) {
+                context.report({ loc, messageId: "duplicate", data: { key } });
+              } else if (!expectedKeys.has(key)) {
+                context.report({ loc, messageId: "unknown", data: { key } });
+              }
+              seen.add(key);
+            }
+
+            for (const key of expectedKeys) {
+              if (!seen.has(key)) {
+                context.report({ node, messageId: "missing", data: { key } });
+              }
+            }
+          },
+        };
+      },
+    } satisfies Rule.RuleModule,
     layout: {
       meta: {
         type: "layout",

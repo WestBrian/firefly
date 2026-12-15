@@ -32,6 +32,10 @@ This repo uses a skills-only pstack install (no SessionStart routing hook). The 
 
 For browser-based work, prefer your environment’s built-in browser when it is available.
 
+## UI components
+
+Check `src/shared/components/ui` for an existing component first. If needed, search the shadcn MCP for components you can compose to meet the requirements. If those options fall short, build a custom component without asking for approval and explain why shadcn did not fit.
+
 ## Agent login
 
 Shared email/password login for agents. Source of truth: `AGENT_TEST_USER` in `src/shared/lib/agent-test-user.ts`.

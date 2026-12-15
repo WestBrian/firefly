@@ -3,7 +3,10 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import tseslint from "typescript-eslint";
+import convexErrors from "./eslint/convex-errors.mts";
 import envExample from "./eslint/env-example.mts";
+import libraryFiles from "./eslint/library-files.mts";
+import tanstackForms from "./eslint/tanstack-forms.mts";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -12,7 +15,10 @@ const eslintConfig = defineConfig([
     files: [".env.example"],
     plugins: { "env-example": envExample },
     processor: "env-example/dotenv",
-    rules: { "env-example/layout": "error" },
+    rules: {
+      "env-example/layout": "error",
+      "env-example/declared-keys": "error",
+    },
   },
   {
     files: ["src/**/*.{ts,tsx,mts}"],
@@ -40,8 +46,58 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["convex/**/*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}"],
+    files: ["src/**/*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}"],
+    ignores: ["src/shared/components/convex-auth-gate.tsx"],
     rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "convex/react",
+              importNames: ["useConvexAuth"],
+              message: "Use ConvexAuthGate for loading and signed-out UI.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: [
+      "src/**/lib/**/*.{js,jsx,ts,tsx,mts}",
+      "src/features/*/{constants,types}.{js,jsx,ts,tsx,mts}",
+    ],
+    plugins: { "library-files": libraryFiles },
+    rules: { "library-files/one-export": "error" },
+  },
+  {
+    files: ["src/**/*.{jsx,tsx}"],
+    plugins: { "tanstack-forms": tanstackForms },
+    rules: {
+      "tanstack-forms/submit-handler": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "JSXAttribute[name.name='className'] > JSXExpressionContainer > :matches(ConditionalExpression, LogicalExpression)",
+          message: "Use cn() to combine conditional class names.",
+        },
+      ],
+    },
+  },
+  {
+    files: ["convex/**/*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}"],
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    plugins: { "convex-errors": convexErrors },
+    rules: {
+      "convex-errors/structured-data": "error",
       "no-restricted-syntax": [
         "error",
         {
