@@ -240,6 +240,49 @@ test("search replaces suggestions in a fixed grid and scrolls through more match
   expect(await height()).toBe(mobile);
 });
 
+test("search shows a skeleton and fades only the edges with more results", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await createVerifiedAccount(page, newEmailAccount());
+  const input = page.getByRole("searchbox");
+  const grid = page.getByRole("list", { name: "Stock search results" });
+  const top = page.locator('[data-slot="scroll-fade-top"]');
+  const bottom = page.locator('[data-slot="scroll-fade-bottom"]');
+  const height = await grid.evaluate((list) => list.clientHeight);
+
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await input.fill("B99");
+  const loading = page
+    .getByRole("status")
+    .filter({ hasText: "Searching stocks" });
+  await expect(loading.locator('[data-slot="skeleton"]').first()).toBeVisible();
+  expect(await loading.evaluate((element) => element.clientHeight)).toBe(
+    height,
+  );
+  await page.clock.resume();
+  await expect(grid.getByRole("checkbox")).toHaveCount(11);
+  await expect(top).toHaveCSS("opacity", "0");
+  await expect(bottom).toHaveCSS("opacity", "0");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(bottom).toHaveCSS("opacity", "1");
+  await expect(top).toHaveCSS("opacity", "0");
+  await grid.evaluate((list) =>
+    list.scrollTo(0, (list.scrollHeight - list.clientHeight) / 2),
+  );
+  await expect(top).toHaveCSS("opacity", "1");
+  await expect(bottom).toHaveCSS("opacity", "1");
+  await grid.evaluate((list) => list.scrollTo(0, list.scrollHeight));
+  await expect(bottom).toHaveCSS("opacity", "0");
+  await expect(top).toHaveCSS("opacity", "1");
+  await input.clear();
+  await expect(top).toHaveCSS("opacity", "0");
+  await expect(bottom).toHaveCSS("opacity", "0");
+});
+
 test("stock search pages results and portfolio creation validates the same catalog", async ({
   page,
 }) => {

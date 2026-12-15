@@ -1,6 +1,6 @@
 import { IconSearch } from "@tabler/icons-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/shared/components/ui/button";
 import { Field, FieldLabel, FieldSet } from "@/shared/components/ui/field";
 import {
@@ -12,7 +12,15 @@ import { cn } from "@/shared/lib/utils";
 import { MOBILE_SUGGESTED_STOCK_LIMIT, suggestedStocks } from "../constants";
 import { useStockSearch } from "../lib/use-stock-search";
 import type { Stock } from "../types";
+import { StockGridSkeleton } from "./stock-grid-skeleton";
 import { StockIdentity } from "./stock-identity";
+
+function updateScrollFades(list: HTMLUListElement) {
+  const remaining = list.scrollHeight - list.clientHeight - list.scrollTop;
+  list.toggleAttribute("data-scroll-up", list.scrollTop > 1);
+  list.toggleAttribute("data-scroll-down", remaining > 1);
+  return remaining;
+}
 
 function StockSelectionIcon({ selected }: { selected: boolean }) {
   const reducedMotion = useReducedMotion();
@@ -79,6 +87,16 @@ export function StockPicker({
   const matchingStocks = searchTerm ? stocks : suggestedStocks;
   const showMore = Boolean(searchTerm) && (hasMore || isLoadingMore);
 
+  useLayoutEffect(() => {
+    const list = resultsRef.current;
+    if (!list) return;
+    const measure = () => updateScrollFades(list);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [searchTerm, matchingStocks.length, showMore]);
+
   return (
     <FieldSet
       aria-label="Stocks"
@@ -115,22 +133,21 @@ export function StockPicker({
           </InputGroupAddon>
         </InputGroup>
       </Field>
-      <div className="flex h-77 min-w-0 flex-col lg:h-51">
+      <div className="relative flex h-77 min-w-0 flex-col lg:h-51">
         {matchingStocks.length > 0 || showMore ? (
           <ul
             key={searchTerm}
             aria-label="Stock search results"
             ref={resultsRef}
             onScroll={(event) => {
+              const remaining = updateScrollFades(event.currentTarget);
               if (
-                !hasMore ||
-                isLoadingMore ||
-                document.activeElement === loadMoreRef.current
+                remaining <= 48 &&
+                hasMore &&
+                !isLoadingMore &&
+                document.activeElement !== loadMoreRef.current
               )
-                return;
-              const { scrollHeight, scrollTop, clientHeight } =
-                event.currentTarget;
-              if (scrollHeight - scrollTop - clientHeight <= 48) loadMore();
+                loadMore();
             }}
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing) return;
@@ -195,7 +212,7 @@ export function StockPicker({
               if (next < 0) searchRef.current?.focus();
               else inputs[next]?.focus();
             }}
-            className="grid min-h-0 flex-1 grid-cols-1 auto-rows-12 content-start gap-x-4 gap-y-1 overflow-y-auto overscroll-contain sm:grid-cols-2 lg:grid-cols-3"
+            className="peer grid min-h-0 flex-1 grid-cols-1 auto-rows-12 content-start gap-x-4 gap-y-1 overflow-y-auto overscroll-contain sm:grid-cols-2 lg:grid-cols-3"
           >
             {matchingStocks.map((stock, index) => {
               const selected = selectedStocks.some(
@@ -227,38 +244,58 @@ export function StockPicker({
                 </li>
               );
             })}
-            {showMore && (
-              <li className="col-span-full flex items-center justify-center">
-                <Button
-                  ref={loadMoreRef}
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  isDisabled={isLoadingMore}
-                  onPress={() => {
-                    if (isLoadingMore) return;
-                    resultsRef.current
-                      ?.querySelectorAll("input")
-                      [matchingStocks.length - 1]?.focus({
-                        preventScroll: true,
-                      });
-                    loadMore();
-                  }}
-                >
-                  {isLoadingMore ? "Loading more stocks…" : "Load more stocks"}
-                </Button>
+            {isLoadingMore ? (
+              <li className="col-span-full">
+                <span role="status" className="sr-only">
+                  Loading more stocks…
+                </span>
+                <StockGridSkeleton singleRow />
               </li>
+            ) : (
+              showMore && (
+                <li className="col-span-full flex items-center justify-center">
+                  <Button
+                    ref={loadMoreRef}
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => {
+                      resultsRef.current
+                        ?.querySelectorAll("input")
+                        [matchingStocks.length - 1]?.focus({
+                          preventScroll: true,
+                        });
+                      loadMore();
+                    }}
+                  >
+                    Load more stocks
+                  </Button>
+                </li>
+              )
             )}
           </ul>
+        ) : status === "loading" ? (
+          <div role="status">
+            <span className="sr-only">Searching stocks…</span>
+            <StockGridSkeleton />
+          </div>
         ) : (
           <p role="status" className="py-2 text-sm text-muted-foreground">
-            {status === "loading"
-              ? "Searching stocks…"
-              : status === "unavailable"
-                ? "Stock search is limited right now. Clear your search to see suggested stocks."
-                : "No matching stocks. Try another company or ticker."}
+            {status === "unavailable"
+              ? "Stock search is limited right now. Clear your search to see suggested stocks."
+              : "No matching stocks. Try another company or ticker."}
           </p>
         )}
+        <div
+          aria-hidden="true"
+          data-slot="scroll-fade-top"
+          className="pointer-events-none absolute inset-x-0 top-0 h-6 mask-b-from-0% mask-b-to-100% bg-card/80 opacity-0 backdrop-blur-xs transition-opacity duration-150 peer-data-scroll-up:opacity-100 motion-reduce:transition-none"
+        />
+        <div
+          aria-hidden="true"
+          data-slot="scroll-fade-bottom"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-6 mask-t-from-0% mask-t-to-100% bg-card/80 opacity-0 backdrop-blur-xs transition-opacity duration-150 peer-data-scroll-down:opacity-100 motion-reduce:transition-none"
+        />
       </div>
     </FieldSet>
   );
