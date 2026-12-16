@@ -1,5 +1,3 @@
-"use client";
-
 import { IconX } from "@tabler/icons-react";
 import { animate } from "motion";
 import {
@@ -23,8 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
-import type { StockSymbol } from "../types";
-import { findStarterStock } from "../lib/find-starter-stock";
+import type { Stock } from "../types";
 
 const easeOut = [0.23, 1, 0.32, 1] as const;
 const stockExitFade = { duration: 0.16, ease: "linear" } as const;
@@ -35,22 +32,22 @@ const badgeTransition: Transition = {
 };
 
 export function SelectedStockBadges({
-  symbols,
+  stocks,
   isDisabled,
   onRemove,
 }: {
-  symbols: readonly StockSymbol[];
+  stocks: readonly Stock[];
   isDisabled: boolean;
-  onRemove: (symbol: StockSymbol) => void;
+  onRemove: (stock: Stock) => void;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
   const measuringListRef = useRef<HTMLUListElement>(null);
   const [layout, setLayout] = useState({
-    symbols,
+    stocks,
     visibleCount: 0,
   });
-  const hiddenSymbols = layout.symbols.slice(layout.visibleCount);
-  const hiddenCount = hiddenSymbols.length;
+  const hiddenStocks = layout.stocks.slice(layout.visibleCount);
+  const hiddenCount = hiddenStocks.length;
 
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -63,9 +60,9 @@ export function SelectedStockBadges({
 
     const show = (visibleCount: number) => {
       setLayout((previous) =>
-        previous.symbols === symbols && previous.visibleCount === visibleCount
+        previous.stocks === stocks && previous.visibleCount === visibleCount
           ? previous
-          : { symbols, visibleCount },
+          : { stocks, visibleCount },
       );
     };
 
@@ -98,7 +95,7 @@ export function SelectedStockBadges({
     for (const badge of badges) observer.observe(badge);
     observer.observe(summary);
     return () => observer.disconnect();
-  }, [symbols]);
+  }, [stocks]);
 
   return (
     <div className="relative min-w-0 flex-1">
@@ -107,7 +104,7 @@ export function SelectedStockBadges({
         className="pointer-events-none invisible absolute inset-0 overflow-hidden"
       >
         <ul ref={measuringListRef} className="flex w-max items-center gap-2">
-          {symbols.map((symbol) => (
+          {stocks.map(({ symbol }) => (
             <li key={symbol} className="w-max shrink-0">
               <span className={buttonVariants({ variant: "secondary" })}>
                 {symbol}
@@ -129,15 +126,15 @@ export function SelectedStockBadges({
       >
         <MotionConfig reducedMotion="user">
           <AnimatePresence initial={false} mode="popLayout">
-            {layout.symbols.slice(0, layout.visibleCount).map((symbol) => (
-              <AnimatedBadge key={symbol}>
+            {layout.stocks.slice(0, layout.visibleCount).map((stock) => (
+              <AnimatedBadge key={stock.symbol}>
                 <Button
                   variant="secondary"
-                  aria-label={`Remove ${symbol}`}
+                  aria-label={`Remove ${stock.symbol}`}
                   isDisabled={isDisabled}
-                  onPress={() => onRemove(symbol)}
+                  onPress={() => onRemove(stock)}
                 >
-                  {symbol}
+                  {stock.symbol}
                   <IconX aria-hidden="true" />
                 </Button>
               </AnimatedBadge>
@@ -145,7 +142,7 @@ export function SelectedStockBadges({
             {hiddenCount > 0 && (
               <AnimatedBadge key="overflow">
                 <HiddenStockMenu
-                  symbols={hiddenSymbols}
+                  stocks={hiddenStocks}
                   isDisabled={isDisabled}
                   onRemove={onRemove}
                 />
@@ -159,13 +156,13 @@ export function SelectedStockBadges({
 }
 
 function HiddenStockMenu({
-  symbols,
+  stocks,
   isDisabled,
   onRemove,
 }: {
-  symbols: readonly StockSymbol[];
+  stocks: readonly Stock[];
   isDisabled: boolean;
-  onRemove: (symbol: StockSymbol) => void;
+  onRemove: (stock: Stock) => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const isPresent = useIsPresent();
@@ -235,9 +232,9 @@ function HiddenStockMenu({
       <Button
         variant="secondary"
         isDisabled={isDisabled}
-        aria-label={`+${symbols.length} more selected stocks`}
+        aria-label={`+${stocks.length} more selected stocks`}
       >
-        <span className="tabular-nums">+{symbols.length} more</span>
+        <span className="tabular-nums">+{stocks.length} more</span>
       </Button>
       <DropdownMenu
         ref={setMenu}
@@ -246,8 +243,8 @@ function HiddenStockMenu({
         className="max-h-72 w-56"
         shouldCloseOnSelect={false}
       >
-        {symbols.map((symbol) => {
-          const name = findStarterStock(symbol)?.name ?? symbol;
+        {stocks.map((stock) => {
+          const { name, symbol } = stock;
           return (
             <DropdownMenuItem
               key={symbol}
@@ -256,7 +253,7 @@ function HiddenStockMenu({
               textValue={symbol}
               aria-label={`Remove ${name} (${symbol})`}
               onAction={() => {
-                if (symbols.length === 1) {
+                if (stocks.length === 1) {
                   setIsOpen(false);
                 } else if (!reducedMotion) {
                   const row = menu?.querySelector<HTMLElement>(
@@ -264,7 +261,7 @@ function HiddenStockMenu({
                   );
                   if (row) pendingExits.current.set(row, row.offsetHeight);
                 }
-                onRemove(symbol);
+                onRemove(stock);
               }}
               className="min-h-10 justify-between"
             >

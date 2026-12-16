@@ -1,15 +1,18 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { asyncMap, pick } from "convex-helpers";
 import { getOneFrom } from "convex-helpers/server/relationships";
 import { ConvexError, v } from "convex/values";
 import {
   DEFAULT_PORTFOLIO_NAME,
   MAX_PORTFOLIO_NAME_LENGTH,
-  starterStocks,
-} from "../src/features/portfolio/constants";
-import { findStarterStock } from "../src/features/portfolio/lib/find-starter-stock";
-import type { PortfolioErrorData } from "../src/features/portfolio/lib/portfolio-error-data";
+  MAX_PORTFOLIO_STOCKS,
+} from "../src/features/portfolio-onboarding/constants";
+import type { PortfolioErrorData } from "../src/features/portfolio-onboarding/lib/portfolio-error-data";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
+import { stockFields } from "./schema";
+import { getActiveVersion } from "./stockSync";
+import { findCatalogStock } from "./stocks";
 
 function getPortfolio(ctx: QueryCtx, ownerId: Id<"users">) {
   return getOneFrom(ctx.db, "portfolios", "by_ownerId", ownerId);
@@ -19,16 +22,17 @@ export const getMine = query({
   args: {},
   returns: v.union(
     v.null(),
-    v.object({ name: v.string(), symbols: v.array(v.string()) }),
+    v.object({
+      name: v.string(),
+      stocks: v.array(stockFields),
+    }),
   ),
   handler: async (ctx) => {
     const ownerId = await getAuthUserId(ctx);
     if (!ownerId) return null;
 
     const portfolio = await getPortfolio(ctx, ownerId);
-    return portfolio
-      ? { name: portfolio.name, symbols: portfolio.symbols }
-      : null;
+    return portfolio && pick(portfolio, ["name", "stocks"]);
   },
 });
 
@@ -58,15 +62,32 @@ export const createFirst = mutation({
         code: "PORTFOLIO_STOCK_REQUIRED",
       });
     }
-    if (
-      symbols.length > starterStocks.length ||
-      symbols.some((symbol) => !findStarterStock(symbol))
-    ) {
+    if (symbols.length > MAX_PORTFOLIO_STOCKS) {
+      throw new ConvexError<PortfolioErrorData>({
+        code: "TOO_MANY_PORTFOLIO_STOCKS",
+      });
+    }
+
+    const version = await getActiveVersion(ctx);
+    if (version === undefined) {
       throw new ConvexError<PortfolioErrorData>({
         code: "INVALID_PORTFOLIO_STOCK",
       });
     }
+    const stocks = await asyncMap(symbols, async (symbol) => {
+      const stock = await findCatalogStock(ctx, version, symbol);
+      if (!stock) {
+        throw new ConvexError<PortfolioErrorData>({
+          code: "INVALID_PORTFOLIO_STOCK",
+        });
+      }
+      return stock;
+    });
 
-    return await ctx.db.insert("portfolios", { ownerId, name, symbols });
+    return await ctx.db.insert("portfolios", {
+      ownerId,
+      name,
+      stocks,
+    });
   },
 });

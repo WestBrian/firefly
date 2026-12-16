@@ -10,7 +10,6 @@ class SeedError extends Schema.TaggedError<SeedError>()("SeedError", {
 const SeedAccount = Schema.Struct({
   userId: Schema.String,
   email: Schema.String,
-  password: Schema.String,
   created: Schema.Boolean,
   emailAttached: Schema.Boolean,
 });
@@ -36,7 +35,7 @@ const runConvex = Effect.fnUntraced(function* (
 ) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const handle = yield* spawner.spawn(
-    nodeCommand(convexCli, args, {
+    nodeCommand(convexCli, [...args, "--deployment", "local"], {
       cwd: root,
       stdout: "pipe",
       stderr: "inherit",
@@ -131,8 +130,8 @@ const program = Effect.gen(function* () {
     }
   }
 
-  yield* Console.log(`email=${account.email}`);
-  yield* Console.log(`password=${account.password}`);
+  yield* Console.log(`Local test user ready (${account.email}).`);
+  yield* runConvex(convexCli, root, ["run", "stockSync:sync", "{}"]);
 }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
 
 NodeRuntime.runMain(program);

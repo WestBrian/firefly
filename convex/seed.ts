@@ -3,6 +3,7 @@ import { ConvexError, v } from "convex/values";
 import { components } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation } from "./_generated/server";
+import { isLocalDeployment } from "./deployment";
 import { AGENT_TEST_USER } from "../src/shared/lib/agent-test-user";
 
 export const ensureTestUser = internalMutation({
@@ -10,11 +11,14 @@ export const ensureTestUser = internalMutation({
   returns: v.object({
     userId: v.id("users"),
     email: v.string(),
-    password: v.string(),
     created: v.boolean(),
     emailAttached: v.boolean(),
   }),
   handler: async (ctx) => {
+    if (!isLocalDeployment) {
+      throw new ConvexError({ code: "LOCAL_TEST_USER_ONLY" });
+    }
+
     const lookup = await ctx.runMutation(
       components.authEmail.verifiedEmails.lookupEmail,
       { email: AGENT_TEST_USER.email },
@@ -74,7 +78,6 @@ export const ensureTestUser = internalMutation({
     return {
       userId,
       email: AGENT_TEST_USER.email,
-      password: AGENT_TEST_USER.password,
       created,
       emailAttached: emails.some(
         ({ email, isPrimary }) => isPrimary && email === AGENT_TEST_USER.email,

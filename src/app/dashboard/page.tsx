@@ -1,7 +1,7 @@
 import { IconChartLine } from "@tabler/icons-react";
 import { redirect } from "next/navigation";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
-import { DashboardPortfolio } from "@/features/portfolio/components/dashboard-portfolio";
+import { DashboardPortfolio } from "@/features/portfolio-onboarding/components/dashboard-portfolio";
 import { isAuthenticatedNextjs } from "@/shared/providers/convex";
 import { APP_NAME } from "@/shared/lib/constants";
 

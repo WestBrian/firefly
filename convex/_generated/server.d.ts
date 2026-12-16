@@ -30,6 +30,8 @@ import type { DataModel } from "./dataModel.js";
 type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
+  readonly ALPACA_KEY: string | undefined;
+  readonly ALPACA_SECRET: string | undefined;
   readonly PASSKEY_ORIGIN: string | undefined;
   readonly PASSKEY_RP_ID: string | undefined;
   readonly RESEND_KEY: string;

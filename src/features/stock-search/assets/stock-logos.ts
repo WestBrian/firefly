@@ -1,5 +1,4 @@
 import type { StaticImageData } from "next/image";
-import type { StockSymbol } from "../types";
 import apple from "./aapl.png";
 import amazon from "./amzn.png";
 import costco from "./cost.png";
@@ -15,19 +14,20 @@ import tesla from "./tsla.png";
 import visa from "./v.png";
 import walmart from "./wmt.png";
 
-export const stockLogos = {
-  AAPL: apple,
-  AMZN: amazon,
-  COST: costco,
-  DIS: disney,
-  GOOGL: alphabet,
-  JPM: jpmorgan,
-  KO: cocaCola,
-  META: meta,
-  MSFT: microsoft,
-  NFLX: netflix,
-  NVDA: nvidia,
-  TSLA: tesla,
-  V: visa,
-  WMT: walmart,
-} satisfies Record<StockSymbol, StaticImageData>;
+export const stockLogos: Readonly<Record<string, StaticImageData | undefined>> =
+  {
+    AAPL: apple,
+    AMZN: amazon,
+    COST: costco,
+    DIS: disney,
+    GOOGL: alphabet,
+    JPM: jpmorgan,
+    KO: cocaCola,
+    META: meta,
+    MSFT: microsoft,
+    NFLX: netflix,
+    NVDA: nvidia,
+    TSLA: tesla,
+    V: visa,
+    WMT: walmart,
+  };

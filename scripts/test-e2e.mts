@@ -120,6 +120,10 @@ const prepareProject = Effect.fnUntraced(function* (
     path.join(root, "tests/e2e/fixtures/resend"),
     path.join(project, "convex/resend"),
   );
+  yield* fs.writeFileString(
+    path.join(project, "convex/alpaca.ts"),
+    yield* fs.readFileString(path.join(root, "tests/e2e/fixtures/alpaca.ts")),
+  );
   const configPath = path.join(project, "convex/convex.config.ts");
   const config = yield* fs.readFileString(configPath);
   const withTestSender = config.replace(
@@ -258,6 +262,14 @@ const program = Effect.gen(function* () {
     Effect.orElseSucceed(() => undefined),
   );
   yield* waitFor("deployed auth functions", convex, probeAuth);
+
+  yield* run(
+    "Stock catalog setup",
+    nodeCommand(convexCli, ["run", "stockSync:sync", "--env-file", envFile], {
+      cwd: project,
+      env: childEnv,
+    }),
+  );
 
   yield* run(
     "Playwright",

@@ -32,7 +32,11 @@ const dotenv = (path: string) =>
 
 const loopbackUrl = /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):\d+\/?$/u;
 
-const verifyLocalDeployment = (envFile: string, developmentEnvFile: string) =>
+const verifyLocalDeployment = (
+  envFile: string,
+  developmentEnvFile: string,
+  phase: "selected" | "configured",
+) =>
   Effect.gen(function* () {
     const selected = yield* dotenv(envFile);
     const deployment = yield* selected.load(["CONVEX_DEPLOYMENT"]);
@@ -51,16 +55,25 @@ const verifyLocalDeployment = (envFile: string, developmentEnvFile: string) =>
       "NEXT_PUBLIC_CONVEX_URL",
       "NEXT_PUBLIC_CONVEX_SITE_URL",
     ]) {
+      // Deployment selection writes the client URL. Convex dev writes the site URL.
+      const urlIsReady =
+        phase === "configured" || name === "NEXT_PUBLIC_CONVEX_URL";
       const local = yield* selected.load([name]);
       const localUrl = URL.parse(local?.value ?? "");
-      if (!localUrl || !loopbackUrl.test(localUrl.href)) {
+      if (urlIsReady && (!localUrl || !loopbackUrl.test(localUrl.href))) {
         return yield* new SetupError({
           message: `Expected a local ${name} in .env.local after selecting the local deployment.`,
         });
       }
 
       const override = yield* overrides.load([name]);
-      if (override && URL.parse(override.value ?? "")?.href !== localUrl.href) {
+      if (!override) continue;
+      const overrideUrl = URL.parse(override.value ?? "");
+      if (
+        !overrideUrl ||
+        !loopbackUrl.test(overrideUrl.href) ||
+        (urlIsReady && overrideUrl.href !== localUrl?.href)
+      ) {
         return yield* new SetupError({
           message: `Remove the conflicting ${name} from your shell or .env.development.local before running dev:local.`,
         });
@@ -110,16 +123,26 @@ const runConvex = (
 const program = Effect.gen(function* () {
   const args = process.argv.slice(2);
   const startLocal = args.length === 1 && args[0] === "--start-local";
-  if (args.length > 0 && !startLocal) {
+  const verifyLocal = args.length === 1 && args[0] === "--verify-local";
+  if (args.length > 0 && !startLocal && !verifyLocal) {
     return yield* new SetupError({
-      message: "Usage: node scripts/setup-convex-env.mts [--start-local]",
+      message:
+        "Usage: node scripts/setup-convex-env.mts [--start-local | --verify-local]",
     });
   }
 
   const path = yield* Path.Path;
   const root = yield* path.fromFileUrl(new URL("../", import.meta.url));
-  const exported = ConfigProvider.fromEnv({ preserveEmptyStrings: true });
   const envFile = path.join(root, ".env.local");
+  const developmentEnvFile = path.join(root, ".env.development.local");
+  if (verifyLocal) {
+    return yield* verifyLocalDeployment(
+      envFile,
+      developmentEnvFile,
+      "configured",
+    );
+  }
+  const exported = ConfigProvider.fromEnv({ preserveEmptyStrings: true });
   const localEnv = yield* dotenv(envFile);
   const config = exported.pipe(ConfigProvider.orElse(localEnv));
   const deployment = startLocal ? ["--deployment", "local"] : [];
@@ -149,10 +172,7 @@ const program = Effect.gen(function* () {
     yield* runConvex(root, ["deployment", "select", "local"], {
       detached: false,
     });
-    yield* verifyLocalDeployment(
-      envFile,
-      path.join(root, ".env.development.local"),
-    );
+    yield* verifyLocalDeployment(envFile, developmentEnvFile, "selected");
   }
 
   const output = yield* runConvex(
@@ -194,7 +214,7 @@ const program = Effect.gen(function* () {
       "--env-file",
       envFile,
       "--start",
-      "next dev",
+      "node scripts/setup-convex-env.mts --verify-local && node scripts/seed-local.mts && next dev",
     ]);
   }
 }).pipe(
