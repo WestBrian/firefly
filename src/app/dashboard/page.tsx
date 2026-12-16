@@ -5,9 +5,6 @@ import { DashboardPortfolio } from "@/features/portfolio-onboarding/components/d
 import { isAuthenticatedNextjs } from "@/shared/providers/convex";
 import { APP_NAME } from "@/shared/lib/constants";
 
-// TODO(#11): Remove after upgrading to a Next.js release with the validation fix.
-export const instant = false;
-
 export default async function Dashboard() {
   if (!(await isAuthenticatedNextjs())) redirect("/");
 

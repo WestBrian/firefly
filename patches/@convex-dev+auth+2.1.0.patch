@@ -1,0 +1,44 @@
+diff --git a/node_modules/@convex-dev/auth/dist/ssr/nextjs/index.js b/node_modules/@convex-dev/auth/dist/ssr/nextjs/index.js
+index dc0d18c..20d9626 100644
+--- a/node_modules/@convex-dev/auth/dist/ssr/nextjs/index.js
++++ b/node_modules/@convex-dev/auth/dist/ssr/nextjs/index.js
+@@ -19,6 +19,7 @@ import { cookies as nextCookies } from "next/headers.js";
+ import { connection, NextResponse } from "next/server.js";
+ import { AUTH_JWT_COOKIE, } from "../cookies.js";
+ import { createServerAuthChecker } from "../isAuthenticated.js";
++import { ConvexAuthNextjsProvider } from "./client.js";
+ import { isTokenExpiring } from "../jwt.js";
+ import { ServerAuthSession } from "../session.js";
+ /**
+@@ -162,9 +163,6 @@ export function setupConvexAuthNextjs(config) {
+     // be mounted somewhere other than the default `/auth/*` paths.
+     async function ConvexAuthNextjsServerProvider({ children, }) {
+         const initialToken = await convexAuthNextjsAccessToken();
+-        // Lazily import the client component so other consumers of this module
+-        // don't have to take on those dependencies.
+-        const { ConvexAuthNextjsProvider } = await import("./client.js");
+         return (_jsx(ConvexAuthNextjsProvider, { convexUrl: config.convexUrl, initialToken: initialToken, 
+             // A function reference is a runtime proxy, which does not survive the
+             // server→client serialization boundary; its name (a plain string) does,
+diff --git a/node_modules/@convex-dev/auth/src/ssr/nextjs/index.tsx b/node_modules/@convex-dev/auth/src/ssr/nextjs/index.tsx
+index a5c82e0..00f3ad0 100644
+--- a/node_modules/@convex-dev/auth/src/ssr/nextjs/index.tsx
++++ b/node_modules/@convex-dev/auth/src/ssr/nextjs/index.tsx
+@@ -15,6 +15,7 @@
+ 
+ import { ConvexHttpClient } from "convex/browser";
+ import { getFunctionName } from "convex/server";
++import { ConvexAuthNextjsProvider } from "./client.tsx";
+ import { cookies as nextCookies } from "next/headers.js";
+ import { connection, NextRequest, NextResponse } from "next/server.js";
+ import { ReactNode } from "react";
+@@ -224,9 +225,6 @@ export function setupConvexAuthNextjs(config: ConvexAuthNextjsConfig) {
+     children: ReactNode;
+   }) {
+     const initialToken = await convexAuthNextjsAccessToken();
+-    // Lazily import the client component so other consumers of this module
+-    // don't have to take on those dependencies.
+-    const { ConvexAuthNextjsProvider } = await import("./client.tsx");
+     return (
+       <ConvexAuthNextjsProvider
+         convexUrl={config.convexUrl}
