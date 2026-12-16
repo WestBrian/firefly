@@ -77,7 +77,7 @@ test("the portfolio skeleton uses the same dimensions as the onboarding form", a
   expect(await measure()).toEqual(skeletonLayout);
 });
 
-test("first sign-in requires a stock and accepts a custom or default portfolio name", async ({
+test("first sign-in requires a stock and saves a custom portfolio name", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -184,14 +184,23 @@ test("first sign-in requires a stock and accepts a custom or default portfolio n
   await submitEmailSignIn(page, account);
   await expect(portfolio).toBeVisible();
   await expect(name).toHaveCount(0);
+});
 
-  await signOut(page);
+test("first sign-in uses the default portfolio name when left blank", async ({
+  page,
+}) => {
   await createVerifiedAccount(page, newEmailAccount());
+  const name = page.getByLabel("Portfolio name (optional)", { exact: true });
+  const create = page.getByRole("button", {
+    name: "Create portfolio",
+    exact: true,
+  });
   await expect(name).toHaveValue("");
   await expect(name).toHaveAttribute("placeholder", "My First Portfolio");
-  await expect(portfolio).toHaveCount(0);
   await expect(create).toBeDisabled();
-  await appleStock.check();
+  await page
+    .getByRole("checkbox", { name: "AAPL Apple Inc. Common Stock" })
+    .check();
   await create.click();
   await expect(
     page.getByRole("heading", { name: "My First Portfolio", exact: true }),
