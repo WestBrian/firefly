@@ -11,6 +11,7 @@
 import type * as alpaca from "../alpaca.js";
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
+import type * as deployment from "../deployment.js";
 import type * as portfolios from "../portfolios.js";
 import type * as seed from "../seed.js";
 import type * as stockSync from "../stockSync.js";
@@ -27,6 +28,7 @@ declare const fullApi: ApiFromModules<{
   alpaca: typeof alpaca;
   auth: typeof auth;
   crons: typeof crons;
+  deployment: typeof deployment;
   portfolios: typeof portfolios;
   seed: typeof seed;
   stockSync: typeof stockSync;

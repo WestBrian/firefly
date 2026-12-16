@@ -10,6 +10,7 @@
     "start": "next start",
     "typegen": "next typegen",
     "seed:stocks": "convex run stockSync:sync",
+    "update:stocks": "node scripts/update-stocks.mts",
     "seed:test-user": "node scripts/seed-test-user.mts",
     "test:e2e": "node scripts/test-e2e.mts",
     "lint": "ls-lint && eslint && node --test eslint/*.test.mts",
