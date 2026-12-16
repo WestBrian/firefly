@@ -1,6 +1,5 @@
-import { v } from "convex/values";
-import { findStarterStock } from "../src/features/stock-search/lib/find-starter-stock";
-import localStocks from "../fixtures/stocks.json";
+import { asyncMap } from "convex-helpers";
+import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import {
   internalAction,
@@ -8,7 +7,6 @@ import {
   type QueryCtx,
 } from "./_generated/server";
 import { fetchActiveEquities } from "./alpaca";
-import { isLocalDeployment } from "./deployment";
 import { stockFields } from "./schema";
 
 const BATCH_SIZE = 512;
@@ -27,9 +25,7 @@ export const sync = internalAction({
     );
     if (version === null) return;
 
-    const equities = isLocalDeployment
-      ? Object.entries(localStocks).map(([symbol, name]) => ({ symbol, name }))
-      : await fetchActiveEquities();
+    const equities = await fetchActiveEquities();
     for (let start = 0; start < equities.length; start += BATCH_SIZE) {
       const written: boolean = await ctx.runMutation(
         internal.stockSync.writeBatch,
@@ -74,19 +70,21 @@ export const writeBatch = internalMutation({
   },
   returns: v.boolean(),
   handler: async (ctx, { version, stocks, last }) => {
+    if (stocks.length === 0 || stocks.length > BATCH_SIZE) {
+      throw new ConvexError({ code: "INVALID_STOCK_SYNC_BATCH_SIZE" });
+    }
+
     const state = await ctx.db.query("stockSync").unique();
     if (state?.latestVersion !== version || state.activeVersion === version)
       return false;
 
-    await Promise.all(
-      stocks.map(({ symbol, name }) =>
-        ctx.db.insert("stocks", {
-          symbol,
-          name: findStarterStock(symbol)?.name ?? name,
-          version,
-          searchText: `${symbol} ${name}`,
-        }),
-      ),
+    await asyncMap(stocks, ({ symbol, name }) =>
+      ctx.db.insert("stocks", {
+        symbol,
+        name,
+        version,
+        searchText: `${symbol} ${name}`,
+      }),
     );
 
     if (last) {
@@ -105,13 +103,20 @@ export const removeVersion = internalMutation({
   args: { version: v.number() },
   returns: v.null(),
   handler: async (ctx, { version }) => {
+    const state = await ctx.db.query("stockSync").unique();
+    if (
+      !state ||
+      state.activeVersion === version ||
+      version >= state.latestVersion
+    ) {
+      return;
+    }
+
     const stocks = await ctx.db
       .query("stocks")
       .withIndex("by_version_and_symbol", (q) => q.eq("version", version))
       .take(BATCH_SIZE);
-    await Promise.all(
-      stocks.map((stock) => ctx.db.delete("stocks", stock._id)),
-    );
+    await asyncMap(stocks, (stock) => ctx.db.delete("stocks", stock._id));
     if (stocks.length === BATCH_SIZE) {
       await ctx.scheduler.runAfter(0, internal.stockSync.removeVersion, {
         version,

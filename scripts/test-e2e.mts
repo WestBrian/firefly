@@ -21,7 +21,6 @@ import {
 import { NetAddress } from "effect/net";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import type { convexEnvSchema } from "../convex/env.schema.mts";
-import { testStocks } from "../tests/e2e/fixtures/stocks.mts";
 
 class TestRunnerError extends Schema.TaggedError<TestRunnerError>()(
   "TestRunnerError",
@@ -121,10 +120,9 @@ const prepareProject = Effect.fnUntraced(function* (
     path.join(root, "tests/e2e/fixtures/resend"),
     path.join(project, "convex/resend"),
   );
-  yield* fs.makeDirectory(path.join(project, "fixtures"));
   yield* fs.writeFileString(
-    path.join(project, "fixtures/stocks.json"),
-    JSON.stringify(testStocks),
+    path.join(project, "convex/alpaca.ts"),
+    yield* fs.readFileString(path.join(root, "tests/e2e/fixtures/alpaca.ts")),
   );
   const configPath = path.join(project, "convex/convex.config.ts");
   const config = yield* fs.readFileString(configPath);

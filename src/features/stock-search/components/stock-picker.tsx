@@ -1,5 +1,5 @@
 import { IconSearch } from "@tabler/icons-react";
-import { motion, useReducedMotion } from "motion/react";
+import { useQuery } from "convex/react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/shared/components/ui/button";
 import { Field, FieldLabel, FieldSet } from "@/shared/components/ui/field";
@@ -9,11 +9,12 @@ import {
   InputGroupInput,
 } from "@/shared/components/ui/input-group";
 import { cn } from "@/shared/lib/utils";
-import { MOBILE_SUGGESTED_STOCK_LIMIT, suggestedStocks } from "../constants";
+import { api } from "../../../../convex/_generated/api";
+import { MOBILE_SUGGESTED_STOCK_LIMIT } from "../constants";
 import { useStockSearch } from "../lib/use-stock-search";
 import type { Stock } from "../types";
 import { StockGridSkeleton } from "./stock-grid-skeleton";
-import { StockIdentity } from "./stock-identity";
+import { StockRow } from "./stock-row";
 
 function updateScrollFades(list: HTMLUListElement) {
   const remaining = list.scrollHeight - list.clientHeight - list.scrollTop;
@@ -22,58 +23,20 @@ function updateScrollFades(list: HTMLUListElement) {
   return remaining;
 }
 
-function StockSelectionIcon({ selected }: { selected: boolean }) {
-  const reducedMotion = useReducedMotion();
-  const transition = {
-    duration: reducedMotion ? 0 : 0.18,
-    ease: [0.23, 1, 0.32, 1],
-  } as const;
-
-  return (
-    <svg
-      aria-hidden="true"
-      className={cn("size-4 shrink-0", {
-        "text-foreground": selected,
-        "text-muted-foreground": !selected,
-      })}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <motion.path
-        initial={false}
-        animate={{
-          d: selected ? "M 5 12 L 10 17 L 20 7" : "M 5 12 L 12 12 L 19 12",
-        }}
-        transition={transition}
-      />
-      <motion.path
-        initial={false}
-        animate={{
-          d: selected ? "M 10 17 L 10 17" : "M 12 5 L 12 19",
-          opacity: selected ? 0 : 1,
-        }}
-        transition={transition}
-      />
-    </svg>
-  );
-}
-
 export function StockPicker({
   selectedStocks,
   onToggleStock,
   disabled,
   required,
   className,
+  loading = false,
 }: {
   selectedStocks: readonly Stock[];
   onToggleStock: (stock: Stock) => void;
   disabled?: boolean;
   required?: boolean;
   className?: string;
+  loading?: boolean;
 }) {
   const searchId = useId();
   const stockRequirementId = useId();
@@ -84,7 +47,10 @@ export function StockPicker({
   const searchTerm = search.trim();
   const { stocks, isLoading, hasMore, loadMore, isLoadingMore } =
     useStockSearch(searchTerm);
-  const matchingStocks = searchTerm ? stocks : suggestedStocks;
+  const suggestions = useQuery(api.stocks.suggested, loading ? "skip" : {});
+  const matchingStocks = searchTerm ? stocks : (suggestions ?? []);
+  const isGridLoading =
+    loading || (searchTerm ? isLoading : suggestions === undefined);
   const showMore = Boolean(searchTerm) && (hasMore || isLoadingMore);
 
   useLayoutEffect(() => {
@@ -212,7 +178,7 @@ export function StockPicker({
               if (next < 0) searchRef.current?.focus();
               else inputs[next]?.focus();
             }}
-            className="peer grid min-h-0 flex-1 grid-cols-1 auto-rows-12 content-start gap-x-4 gap-y-1 overflow-y-auto overscroll-contain sm:grid-cols-2 lg:grid-cols-3"
+            className="peer grid min-h-0 flex-1 auto-rows-max grid-cols-1 content-start gap-x-4 gap-y-1 overflow-y-auto overscroll-contain sm:grid-cols-2 lg:grid-cols-3"
           >
             {matchingStocks.map((stock, index) => {
               const selected = selectedStocks.some(
@@ -227,20 +193,11 @@ export function StockPicker({
                       "hidden sm:block",
                   )}
                 >
-                  <label
-                    title={stock.name}
-                    className="relative flex h-12 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 hover:bg-muted/60 has-checked:bg-muted has-checked:hover:bg-input has-focus-visible:ring-2 has-focus-visible:ring-inset has-focus-visible:ring-ring"
-                  >
-                    <input
-                      type="checkbox"
-                      aria-label={`${stock.symbol} ${stock.name}`}
-                      checked={selected}
-                      onChange={() => onToggleStock(stock)}
-                      className="absolute inset-0 size-full cursor-pointer opacity-0"
-                    />
-                    <StockIdentity stock={stock} compact />
-                    <StockSelectionIcon selected={selected} />
-                  </label>
+                  <StockRow
+                    stock={stock}
+                    selected={selected}
+                    onToggle={() => onToggleStock(stock)}
+                  />
                 </li>
               );
             })}
@@ -253,7 +210,7 @@ export function StockPicker({
               </li>
             ) : (
               showMore && (
-                <li className="col-span-full flex items-center justify-center">
+                <li className="col-span-full flex min-h-12 items-center justify-center">
                   <Button
                     ref={loadMoreRef}
                     type="button"
@@ -274,14 +231,18 @@ export function StockPicker({
               )
             )}
           </ul>
-        ) : isLoading ? (
+        ) : isGridLoading ? (
           <div role="status">
-            <span className="sr-only">Searching stocks…</span>
+            <span className="sr-only">
+              {searchTerm ? "Searching stocks…" : "Loading suggested stocks…"}
+            </span>
             <StockGridSkeleton />
           </div>
         ) : (
           <p role="status" className="py-2 text-sm text-muted-foreground">
-            No matching stocks. Try a ticker or the beginning of a company name.
+            {searchTerm
+              ? "No matching stocks. Try a ticker or the beginning of a company name."
+              : "No suggested stocks available."}
           </p>
         )}
         <div

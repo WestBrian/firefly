@@ -21,6 +21,62 @@ test("creating a portfolio without a session returns a structured error", async 
   ).rejects.toMatchObject({ data: { code: "UNAUTHENTICATED" } });
 });
 
+test("the portfolio skeleton uses the same dimensions as the onboarding form", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await createVerifiedAccount(page, newEmailAccount());
+
+  const pendingMessages: (() => void)[] = [];
+  let holdMessages = true;
+  await page.routeWebSocket("**/sync", (socket) => {
+    const server = socket.connectToServer();
+    server.onMessage((message) => {
+      if (holdMessages) pendingMessages.push(() => socket.send(message));
+      else socket.send(message);
+    });
+  });
+  await page.reload();
+
+  const card = page
+    .locator('[data-slot="card"]')
+    .filter({ hasText: "Create your first portfolio" });
+  const loading = card
+    .getByRole("status")
+    .filter({ hasText: "Loading portfolio" });
+  await expect(loading).toHaveCount(1);
+  await expect(card.locator("[inert]").first()).toBeAttached();
+  await expect(card.getByRole("searchbox")).toHaveCount(0);
+  await expect(
+    card.getByRole("button", { name: "Create portfolio" }),
+  ).toHaveCount(0);
+
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const measure = () =>
+    card.evaluate((element) => ({
+      cardHeight: element.getBoundingClientRect().height,
+      searchTop: element
+        .querySelector('[type="search"]')
+        ?.getBoundingClientRect().top,
+      buttonTop: element
+        .querySelector('[type="submit"]')
+        ?.getBoundingClientRect().top,
+    }));
+  const skeletonLayout = await measure();
+
+  holdMessages = false;
+  pendingMessages.splice(0).forEach((send) => send());
+  await expect(
+    card.getByRole("heading", { name: "Create your first portfolio" }),
+  ).toBeVisible();
+  await expect(
+    card
+      .getByRole("list", { name: "Stock search results" })
+      .getByRole("checkbox"),
+  ).toHaveCount(6);
+  expect(await measure()).toEqual(skeletonLayout);
+});
+
 test("first sign-in requires a stock and accepts a custom or default portfolio name", async ({
   page,
 }) => {
@@ -42,7 +98,9 @@ test("first sign-in requires a stock and accepts a custom or default portfolio n
   await name.fill("  Long-term portfolio  ");
   await expect(create).toBeDisabled();
   await search.fill("Apple");
-  const appleStock = page.getByRole("checkbox", { name: "AAPL Apple" });
+  const appleStock = page.getByRole("checkbox", {
+    name: "AAPL Apple Inc. Common Stock",
+  });
   await expect(appleStock).toBeVisible();
   const createTop = () =>
     create.evaluate((button) => button.getBoundingClientRect().top + scrollY);
@@ -78,7 +136,9 @@ test("first sign-in requires a stock and accepts a custom or default portfolio n
   await expect(create).toBeEnabled();
 
   await search.fill("MSFT");
-  await page.getByRole("checkbox", { name: "MSFT Microsoft" }).check();
+  await page
+    .getByRole("checkbox", { name: "MSFT Microsoft Corporation Common Stock" })
+    .check();
   const appleBadge = page.getByRole("button", {
     name: "Remove AAPL",
     exact: true,
@@ -105,7 +165,9 @@ test("first sign-in requires a stock and accepts a custom or default portfolio n
   await expect(selected).toHaveAttribute("data-test-faded-badge", "AAPL");
   await page.getByRole("button", { name: "Remove MSFT", exact: true }).click();
   await expect(create).toBeDisabled();
-  await page.getByRole("checkbox", { name: "MSFT Microsoft" }).check();
+  await page
+    .getByRole("checkbox", { name: "MSFT Microsoft Corporation Common Stock" })
+    .check();
   await create.click();
 
   const portfolio = page.getByRole("heading", {
@@ -153,7 +215,10 @@ test("search finds stocks outside the suggestions and saves them across reloads"
   );
   await search.fill("apple inc");
   await expect(
-    results.getByRole("checkbox", { name: "AAPL Apple", exact: true }),
+    results.getByRole("checkbox", {
+      name: "AAPL Apple Inc. Common Stock",
+      exact: true,
+    }),
   ).toBeVisible();
   await search.fill("  advanced mic  ");
   const amd = results.getByRole("checkbox", { name: /AMD Advanced Micro/ });
@@ -205,7 +270,9 @@ test("search replaces suggestions in a fixed grid and scrolls through more match
   await input.fill("vidia");
   await expect(page.getByText(/No matching stocks/)).toBeVisible();
   await input.fill("NVDA");
-  const nvidia = grid.getByRole("checkbox", { name: "NVDA NVIDIA" });
+  const nvidia = grid.getByRole("checkbox", {
+    name: "NVDA NVIDIA Corporation Common Stock",
+  });
   await expect(options).toHaveCount(1);
   await nvidia.check();
   expect(await height()).toBe(desktop);
@@ -250,6 +317,8 @@ test("search shows a skeleton and bordered fades only at edges with more results
   const top = page.locator('[data-slot="scroll-fade-top"]');
   const bottom = page.locator('[data-slot="scroll-fade-bottom"]');
   const height = await grid.evaluate((list) => list.clientHeight);
+  const stockRow = grid.locator('[data-slot="stock-row"]').first();
+  const rowHeight = await stockRow.evaluate((row) => row.clientHeight);
 
   const now = Date.now();
   await page.clock.install({ time: now });
@@ -258,12 +327,16 @@ test("search shows a skeleton and bordered fades only at edges with more results
   const loading = page
     .getByRole("status")
     .filter({ hasText: "Searching stocks" });
-  await expect(loading.locator('[data-slot="skeleton"]').first()).toBeVisible();
+  const skeletonRow = loading.locator('[data-slot="skeleton"]').first();
+  await expect(skeletonRow).toBeVisible();
+  expect(await skeletonRow.evaluate((row) => row.clientHeight)).toBe(rowHeight);
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
   expect(await loading.evaluate((element) => element.clientHeight)).toBe(
     height,
   );
   await page.clock.resume();
   await expect(grid.getByRole("checkbox")).toHaveCount(11);
+  expect(await grid.evaluate((list) => list.clientHeight)).toBe(height);
   await expect(top).toHaveCSS("opacity", "0");
   await expect(bottom).toHaveCSS("opacity", "0");
 
@@ -305,6 +378,25 @@ test("stock search pages results and portfolio creation validates the same catal
   );
   if (session.status !== "complete") throw new Error("Sign-in failed");
   client.setAuth(session.tokens.accessToken);
+  const suggestions = await client.query(api.stocks.suggested, {});
+  expect(suggestions.map(({ symbol }) => symbol)).toEqual([
+    "AAPL",
+    "AMZN",
+    "COST",
+    "DIS",
+    "GOOGL",
+    "KO",
+    "META",
+    "MSFT",
+    "NFLX",
+    "NVDA",
+    "TSLA",
+    "WMT",
+  ]);
+  expect(suggestions[0]).toEqual({
+    symbol: "AAPL",
+    name: "Apple Inc. Common Stock",
+  });
   await page.getByRole("searchbox").fill("AMD");
   await expect(page.getByRole("checkbox", { name: /^AMD / })).toBeVisible();
   const first = await search("test comp");
@@ -319,14 +411,14 @@ test("stock search pages results and portfolio creation validates the same catal
   for (const term of ["nvid", "NVDA"]) {
     expect((await search(term)).page).toContainEqual({
       symbol: "NVDA",
-      name: "NVIDIA",
+      name: "NVIDIA Corporation Common Stock",
     });
   }
   expect((await search("vidia")).page).toEqual([]);
   expect((await search("brk.")).page.map((stock) => stock.symbol)).toEqual(
     expect.arrayContaining(["BRK.A", "BRK.B"]),
   );
-  for (const symbol of ["INVALID!", "OLD", "BTC/USD"]) {
+  for (const symbol of ["INVALID!", "OLD", "BTC/USD", "JPM"]) {
     await expect(
       client.mutation(api.portfolios.createFirst, { symbols: ["AMD", symbol] }),
     ).rejects.toMatchObject({ data: { code: "INVALID_PORTFOLIO_STOCK" } });
@@ -339,7 +431,7 @@ test("stock search pages results and portfolio creation validates the same catal
   await expect(client.query(api.portfolios.getMine, {})).resolves.toEqual({
     name: "Watchlist",
     stocks: [
-      { symbol: "NVDA", name: "NVIDIA" },
+      { symbol: "NVDA", name: "NVIDIA Corporation Common Stock" },
       { symbol: "BRK.B", name: "Berkshire Hathaway Class B" },
     ],
   });
@@ -367,12 +459,17 @@ test("selected stocks that do not fit are counted on the same line", async ({
     name: "Choose stocks",
     exact: true,
   });
-  const walmart = page.getByRole("checkbox", { name: "WMT Walmart" });
+  const walmart = page.getByRole("checkbox", {
+    name: "WMT Walmart Inc. Common Stock",
+  });
   await expect(options).toHaveCount(6);
   await expect(walmart).toHaveCount(0);
   await search.fill("Visa");
   await expect(
-    page.getByRole("checkbox", { name: "V Visa", exact: true }),
+    page.getByRole("checkbox", {
+      name: "V Visa Inc. Class A Common Stock",
+      exact: true,
+    }),
   ).toBeVisible();
   await search.fill("WMT");
   await expect(walmart).toBeVisible();
@@ -449,11 +546,13 @@ test("selected stocks that do not fit are counted on the same line", async ({
     })
     .toBe(1);
   await hidden
-    .getByRole("menuitem", { name: "Remove Walmart (WMT)" })
+    .getByRole("menuitem", { name: "Remove Walmart Inc. Common Stock (WMT)" })
     .press("Enter");
   await expect(hidden).toBeVisible();
   await expect(
-    hidden.getByRole("menuitem", { name: "Remove Walmart (WMT)" }),
+    hidden.getByRole("menuitem", {
+      name: "Remove Walmart Inc. Common Stock (WMT)",
+    }),
   ).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(hidden).toHaveCount(0);
@@ -481,13 +580,15 @@ test("the hidden-stock menu fades the removed row as it shrinks", async ({
     .getByRole("checkbox");
   await expect(options).toHaveCount(12);
   for (const option of (await options.all()).slice(0, 7)) await option.check();
-  await page.getByRole("checkbox", { name: "WMT Walmart" }).check();
+  await page
+    .getByRole("checkbox", { name: "WMT Walmart Inc. Common Stock" })
+    .check();
 
   await page.setViewportSize({ width: 390, height: 1000 });
   await page.getByRole("button", { name: /more selected stocks/ }).click();
   const menu = page.getByRole("menu", { name: /more selected stocks/ });
   const remove = menu.getByRole("menuitem", {
-    name: "Remove Walmart (WMT)",
+    name: "Remove Walmart Inc. Common Stock (WMT)",
   });
   await expect(remove).toBeVisible();
 
