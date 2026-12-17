@@ -25,30 +25,44 @@ const berkshire = {
   name: "Berkshire Hathaway Class B",
 };
 
-test("the onboarding form stays in place when loading finishes", async ({
-  firstPortfolioPage: page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const release = await holdPortfolioLoading(page);
-  await page.reload();
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`the onboarding card appears only after loading and animates with reduced motion set to ${reducedMotion}`, async ({
+    firstPortfolioPage: page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    const release = await holdPortfolioLoading(page);
+    await page.reload();
 
-  await expect(
-    page.getByRole("status").filter({ hasText: "Loading portfolio" }),
-  ).toHaveCount(1);
-  await expect(stockPicker(page).search).toHaveCount(0);
-  await expect(portfolioForm(page).create).toHaveCount(0);
+    const main = page.getByRole("main");
+    const card = main.locator('[data-slot="card"]');
+    await expect(main).toBeEmpty();
+    const mounted = await main.evaluateHandle((element) => ({
+      styles: new Promise<{ opacity: string; transform: string }>((resolve) => {
+        const observer = new MutationObserver(() => {
+          const card = element.querySelector<HTMLElement>('[data-slot="card"]');
+          if (!card) return;
+          observer.disconnect();
+          resolve({
+            opacity: card.style.opacity,
+            transform: card.style.transform,
+          });
+        });
+        observer.observe(element, { childList: true, subtree: true });
+      }),
+    }));
 
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  const loadingLayout = await formControlPositions(page);
-
-  release();
-  await expect(
-    page.getByRole("heading", { name: "Create your first portfolio" }),
-  ).toBeVisible();
-  await expect(stockPicker(page).search).toBeVisible();
-  await expect(stockPicker(page).option(apple.label)).toBeVisible();
-  expect(await formControlPositions(page)).toEqual(loadingLayout);
-});
+    release();
+    await expect(
+      page.getByRole("heading", { name: "Create your first portfolio" }),
+    ).toBeVisible();
+    expect(await mounted.evaluate(({ styles }) => styles)).toEqual({
+      opacity: "0",
+      transform: reducedMotion === "reduce" ? "none" : "translateY(12px)",
+    });
+    await expect(card).toHaveCSS("opacity", "1");
+    await expect(card).toHaveCSS("transform", "none");
+  });
+}
 
 test("a portfolio requires a stock and saves its trimmed custom name", async ({
   account,
@@ -77,8 +91,14 @@ test("a portfolio requires a stock and saves its trimmed custom name", async ({
   await form.create.click();
 
   await expectSavedPortfolio(page, "Long-term portfolio", microsoft);
+  const release = await holdPortfolioLoading(page);
   await page.reload();
+  await expect(page.getByRole("main")).toBeEmpty();
+  release();
   await expectSavedPortfolio(page, "Long-term portfolio", microsoft);
+  await expect(
+    page.getByRole("main").locator('[data-slot="card"]'),
+  ).toHaveCount(0);
 
   await signOut(page);
   await submitEmailSignIn(page, account);
@@ -139,17 +159,4 @@ async function holdPortfolioLoading(page: Page) {
     hold = false;
     for (const send of pending.splice(0)) send();
   };
-}
-
-async function formControlPositions(page: Page) {
-  const search = await page
-    .getByRole("searchbox", { name: "Choose stocks", includeHidden: true })
-    .boundingBox();
-  const create = await page
-    .getByRole("button", { name: "Create portfolio", includeHidden: true })
-    .boundingBox();
-
-  if (!search || !create)
-    throw new Error("Onboarding controls have no layout.");
-  return { searchTop: search.y, createTop: create.y };
 }

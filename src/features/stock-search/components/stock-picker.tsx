@@ -29,14 +29,12 @@ export function StockPicker({
   disabled,
   required,
   className,
-  loading = false,
 }: {
   selectedStocks: readonly Stock[];
   onToggleStock: (stock: Stock) => void;
   disabled?: boolean;
   required?: boolean;
   className?: string;
-  loading?: boolean;
 }) {
   const searchId = useId();
   const stockRequirementId = useId();
@@ -47,10 +45,9 @@ export function StockPicker({
   const searchTerm = search.trim();
   const { stocks, isLoading, hasMore, loadMore, isLoadingMore } =
     useStockSearch(searchTerm);
-  const suggestions = useQuery(api.stocks.suggested, loading ? "skip" : {});
+  const suggestions = useQuery(api.stocks.suggested);
   const matchingStocks = searchTerm ? stocks : (suggestions ?? []);
-  const isGridLoading =
-    loading || (searchTerm ? isLoading : suggestions === undefined);
+  const isGridLoading = searchTerm ? isLoading : suggestions === undefined;
   const showMore = Boolean(searchTerm) && (hasMore || isLoadingMore);
 
   useLayoutEffect(() => {
