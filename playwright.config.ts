@@ -6,13 +6,19 @@ if (!E2E_APP_URL || !E2E_PROJECT_DIR) {
 }
 
 export default defineConfig({
-  testDir: "./tests/e2e",
   forbidOnly: Boolean(process.env.CI),
-  use: {
-    baseURL: E2E_APP_URL,
-    browserName: "chromium",
-    screenshot: "only-on-failure",
-  },
+  projects: [
+    {
+      name: "e2e",
+      testDir: "./tests/e2e",
+      use: {
+        baseURL: E2E_APP_URL,
+        browserName: "chromium",
+        screenshot: "only-on-failure",
+      },
+    },
+    { name: "integration", testDir: "./tests/integration" },
+  ],
   webServer: {
     command: `npm run dev:next -- --hostname 127.0.0.1 --port ${new URL(E2E_APP_URL).port}`,
     cwd: E2E_PROJECT_DIR,
