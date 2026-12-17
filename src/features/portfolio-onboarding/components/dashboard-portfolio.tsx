@@ -5,13 +5,12 @@ import { StockIdentity } from "@/features/stock-search/components/stock-identity
 import { ConvexAuthGate } from "@/shared/components/convex-auth-gate";
 import { api } from "../../../../convex/_generated/api";
 import { FirstPortfolioForm } from "./first-portfolio-form";
-import { PortfolioLoading } from "./portfolio-loading";
 import { PortfolioUnauthenticated } from "./portfolio-unauthenticated";
 
 export function DashboardPortfolio() {
   return (
     <ConvexAuthGate
-      loading={<PortfolioLoading />}
+      loading={null}
       unauthenticated={<PortfolioUnauthenticated />}
     >
       <AuthenticatedPortfolio />
@@ -22,7 +21,7 @@ export function DashboardPortfolio() {
 function AuthenticatedPortfolio() {
   const portfolio = useQuery(api.portfolios.getMine);
 
-  if (portfolio === undefined) return <PortfolioLoading />;
+  if (portfolio === undefined) return null;
   if (portfolio === null) return <FirstPortfolioForm />;
 
   return (

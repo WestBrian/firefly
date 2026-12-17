@@ -1,6 +1,7 @@
 import { IconArrowRight } from "@tabler/icons-react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation } from "convex/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useId, useState } from "react";
 import {
   DEFAULT_PORTFOLIO_NAME,
@@ -22,11 +23,12 @@ import {
 import { Field, FieldError, FieldLabel } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
 import { api } from "../../../../convex/_generated/api";
-import { cn } from "@/shared/lib/utils";
-import styles from "./first-portfolio-form.module.css";
 
-export function FirstPortfolioForm({ loading = false }: { loading?: boolean }) {
+const MotionCard = motion.create(Card);
+
+export function FirstPortfolioForm() {
   const nameId = useId();
+  const reducedMotion = useReducedMotion();
   const [error, setError] = useState("");
   const createFirst = useMutation(api.portfolios.createFirst);
   const form = useForm({
@@ -47,7 +49,7 @@ export function FirstPortfolioForm({ loading = false }: { loading?: boolean }) {
   });
   const stocks = useStore(form.store, (state) => state.values.stocks);
   const isSaving = useStore(form.store, (state) => state.isSubmitting);
-  const canSubmit = !loading && stocks.length > 0 && !isSaving;
+  const canSubmit = stocks.length > 0 && !isSaving;
 
   function toggleStock(stock: Stock) {
     const selected = stocks.some(
@@ -67,28 +69,26 @@ export function FirstPortfolioForm({ loading = false }: { loading?: boolean }) {
   }
 
   return (
-    <Card variant="panel" className="mx-auto my-auto w-full max-w-2xl">
-      {loading && (
-        <span className="sr-only" role="status">
-          Loading portfolio…
-        </span>
-      )}
-      <div
-        className={cn("grid gap-6", loading && styles.loading)}
-        aria-hidden={loading || undefined}
-        inert={loading}
-      >
+    <MotionCard
+      variant="panel"
+      className="mx-auto my-auto w-full max-w-2xl"
+      initial={{ opacity: 0, y: reducedMotion ? 0 : 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: reducedMotion ? 0.25 : 0.3,
+        ease: [0.23, 1, 0.32, 1],
+      }}
+    >
+      <div className="grid gap-6">
         <CardHeader>
           <CardTitle role="heading" aria-level={1}>
             <span className="block text-balance">
-              <span className={styles.text}>Create your first portfolio</span>
+              Create your first portfolio
             </span>
           </CardTitle>
           <CardDescription>
             <span className="block text-balance">
-              <span className={styles.text}>
-                Keep the stocks you want to follow together on your dashboard.
-              </span>
+              Keep the stocks you want to follow together on your dashboard.
             </span>
           </CardDescription>
         </CardHeader>
@@ -125,7 +125,6 @@ export function FirstPortfolioForm({ loading = false }: { loading?: boolean }) {
 
             <StockPicker
               className="mt-3"
-              loading={loading}
               selectedStocks={stocks}
               onToggleStock={toggleStock}
               disabled={isSaving}
@@ -161,6 +160,6 @@ export function FirstPortfolioForm({ loading = false }: { loading?: boolean }) {
           </form>
         </CardContent>
       </div>
-    </Card>
+    </MotionCard>
   );
 }
