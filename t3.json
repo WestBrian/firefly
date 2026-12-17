@@ -1,0 +1,13 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "defaultThreadEnvMode": "worktree",
+  "scripts": [
+    {
+      "name": "Setup worktree",
+      "command": "node -e 'const fs = require(\"node:fs\"); const path = require(\"node:path\"); const src = path.join(process.env.T3CODE_PROJECT_ROOT, \".env.local\"); const dest = path.join(process.env.T3CODE_WORKTREE_PATH, \".env.local\"); if (fs.existsSync(src)) { try { fs.copyFileSync(src, dest, fs.constants.COPYFILE_EXCL); } catch (error) { if (error.code !== \"EEXIST\") throw error; } }' && npm ci",
+      "icon": "configure",
+      "runOnWorktreeCreate": true,
+      "async": false
+    }
+  ]
+}
