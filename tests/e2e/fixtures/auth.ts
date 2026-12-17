@@ -10,7 +10,8 @@ export { newEmailAccount } from "../../fixtures/email";
 export const passkeyButton = "Continue with passkey";
 
 export async function expectDashboard(page: Page) {
-  await expect(page).toHaveURL("/dashboard");
+  // The first auth redirect can wait for Next.js to compile the dashboard.
+  await expect(page).toHaveURL("/dashboard", { timeout: 15_000 });
   await expect(
     page.getByRole("main").getByRole("heading", { level: 1 }),
   ).toBeVisible();
