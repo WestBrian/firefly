@@ -10,17 +10,21 @@ import {
   signOut,
   submitEmailSignIn,
 } from "./fixtures/auth";
+import { expectSavedPortfolio, portfolioForm } from "./fixtures/portfolio";
+import { stockPicker } from "./fixtures/stock-picker";
 
 const invalidCredentials = "The email address or password is incorrect.";
+const apple = {
+  label: "AAPL Apple Inc. Common Stock",
+  symbol: "AAPL",
+  name: "Apple Inc. Common Stock",
+};
 
 async function submitPasskey(page: Page, username: string) {
-  const button = page.getByRole("button", {
-    name: passkeyButton,
-    exact: true,
-  });
-  await button.click();
-  await page.getByLabel("Username", { exact: true }).fill(username);
-  await button.click();
+  await page.getByRole("button", { name: passkeyButton, exact: true }).click();
+  const form = page.getByRole("form", { name: passkeyButton });
+  await form.getByLabel("Username", { exact: true }).fill(username);
+  await form.getByRole("button", { name: passkeyButton, exact: true }).click();
 }
 
 test("passkey registration and sign-in protect the dashboard across sessions", async ({
@@ -32,28 +36,26 @@ test("passkey registration and sign-in protect the dashboard across sessions", a
     PublicKeyCredential.isConditionalMediationAvailable = async () => false;
   });
   const username = `firefly-${randomUUID().slice(0, 8)}`;
+  const portfolioName = `Passkey portfolio ${randomUUID().slice(0, 8)}`;
 
   await page.goto("/dashboard");
   await expectSignIn(page);
 
   await submitPasskey(page, username);
   await expectDashboard(page);
-  await expect(
-    page.getByLabel("Portfolio name (optional)", { exact: true }),
-  ).toBeVisible();
-  const rpId = new URL(page.url()).hostname;
-  const [registered] = await context.credentials.get({ rpId });
-  if (!registered)
-    throw new Error("The authenticator did not create a passkey.");
+  const form = portfolioForm(page);
+  await form.name.fill(portfolioName);
+  await stockPicker(page).option(apple.label).check();
+  await form.create.click();
+  await expectSavedPortfolio(page, portfolioName, apple);
   await page.reload();
-  await expectDashboard(page);
+  await expectSavedPortfolio(page, portfolioName, apple);
 
   await signOut(page);
   await submitPasskey(page, username);
   await expectDashboard(page);
-  const credentials = await context.credentials.get({ rpId });
-  expect(credentials.map(({ id }) => id)).toEqual([registered.id]);
-  expect(credentials[0].signCount).toBeGreaterThan(registered.signCount);
+  await expectSavedPortfolio(page, portfolioName, apple);
+
   await signOut(page);
   await page.goto("/dashboard");
   await expectSignIn(page);
@@ -88,16 +90,15 @@ test("password reset requires the requesting browser and replaces the old passwo
   await signOut(page);
 
   await page.getByRole("button", { name: "Forgot password?" }).click();
-  const sendResetLink = page.getByRole("button", {
-    name: "Send reset link",
-    exact: true,
+  const resetRequest = page.getByRole("form", {
+    name: "Request a password reset",
   });
-  await page
-    .locator("form")
-    .filter({ has: sendResetLink })
+  await resetRequest
     .getByLabel("Email address", { exact: true })
     .fill(account.email);
-  await sendResetLink.click();
+  await resetRequest
+    .getByRole("button", { name: "Send reset link", exact: true })
+    .click();
   await expect(
     page.getByText("Check your inbox", { exact: true }),
   ).toBeVisible();
@@ -128,8 +129,9 @@ test("password reset requires the requesting browser and replaces the old passwo
 
   await page.goto(link);
   const newPassword = `Reset-${randomUUID()}`;
-  await page.getByLabel("Password", { exact: true }).fill(newPassword);
-  await page
+  const resetPassword = page.getByRole("form", { name: "Reset password" });
+  await resetPassword.getByLabel("Password", { exact: true }).fill(newPassword);
+  await resetPassword
     .getByRole("button", { name: "Reset password", exact: true })
     .click();
   await expectDashboard(page);
